@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { toBirthDate } from '@/lib/birthDate';
 import { useAuth } from '@/lib/AuthProvider';
+import { safeNextPath } from '@/lib/authHelpers';
 import { ArrowLeft, Save, Sparkles } from 'lucide-react';
 
 export default function NewProfile() {
@@ -44,7 +45,7 @@ export default function NewProfile() {
     setLoading(true);
     const { error } = await supabase.from('care_profiles').insert([{ ...formData, birth_date: birthDate, child_user_id: user.id }]);
     if (error) alert('오류: ' + error.message);
-    else router.push('/dashboard');
+    else router.push(safeNextPath(searchParams.get('next')));
     setLoading(false);
   };
 

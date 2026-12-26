@@ -26,7 +26,7 @@ export async function GET(request) {
     const supplementUrl = new URL('http://apis.data.go.kr/1471000/HtfsInfoService03/getHtfsList01');
     supplementUrl.searchParams.append('serviceKey', API_KEY);
     supplementUrl.searchParams.append('type', 'json');
-    supplementUrl.searchParams.append('PRDUCT', itemName); // PRDLST_NM 대신 PRDUCT 사용이 더 정확한 경우가 많음
+    supplementUrl.searchParams.append('Prduct', itemName); // 대소문자가 다르면 API가 검색어를 무시하고 전체 목록을 준다
     supplementUrl.searchParams.append('numOfRows', '100');
 
     // 병렬 호출 시도

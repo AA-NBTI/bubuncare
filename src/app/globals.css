@@ -43,12 +43,28 @@ body {
   padding: 1.5rem;
 }
 
+.mobile-only {
+  display: none;
+}
+
+.landing-section {
+  scroll-margin-top: 72px;
+}
+
 /* Responsive Utilities */
 @media (max-width: 768px) {
   .desktop-only {
     display: none !important;
   }
   
+  .mobile-only {
+    display: flex;
+  }
+
+  .landing-section {
+    scroll-margin-top: 104px;
+  }
+
   .mobile-font-sm {
     font-size: 14px !important;
   }

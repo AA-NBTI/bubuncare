@@ -5,6 +5,26 @@ import Link from 'next/link';
 import { ArrowRight, Heart, Search, Loader, Pill, X, Hospital, Database } from 'lucide-react';
 import { useAuth } from '@/lib/AuthProvider';
 
+const NAV_LINKS = [
+  { name: '서비스 소개', href: '#features' },
+  { name: '이용 방법', href: '#how-it-works' },
+];
+
+// 실제로 있는 기능만 적고, 아직 없는 기능은 upcoming으로 표시한다.
+const FEATURES = [
+  { title: '약 정보 기록', desc: '약 이름을 검색하거나 약봉투 사진의 글자를 읽어 등록하고, 아침·점심·저녁·취침 전 복용 시간을 함께 적어 둡니다.' },
+  { title: '병원과 비용 기록', desc: '다녀온 병원과 진료비, 약값을 기록해 한곳에서 확인합니다.' },
+  { title: '같은 약 확인', desc: '같은 이름의 약이 두 번 등록되면 표시합니다. 성분까지 비교하지는 않으니 의사나 약사와 확인해 주세요.' },
+  { title: '형제자매 답 비교', desc: '형제자매가 각자 답하면 서로 다르게 보는 점과 이번 달에 할 일을 한 장으로 정리해 드릴 예정입니다.', upcoming: true },
+];
+
+const STEPS = [
+  { title: '회원가입', desc: '이메일로 가입하고, 받은 메일의 링크를 눌러 인증을 마칩니다.' },
+  { title: '부모님 등록', desc: '부모님의 성함과 생년월일, 주요 질환을 등록합니다.' },
+  { title: '약과 병원 기록', desc: '드시는 약과 다녀온 병원을 등록합니다. 약은 검색해서 바로 등록할 수 있습니다.' },
+  { title: '대시보드에서 확인', desc: '시간대별로 드실 약과 병원 기록, 지출한 비용을 한 화면에서 확인합니다.' },
+];
+
 export default function LandingPage() {
   const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -47,22 +67,16 @@ export default function LandingPage() {
     return () => clearTimeout(delayDebounceFn);
   }, [searchTerm]);
 
-  const navLinks = [
-    { name: '서비스 소개', href: '#features' },
-    { name: '이용 방법', href: '#how-it-works' },
-    { name: '요금제', href: '#pricing' },
-  ];
-
   return (
     <div style={{ background: '#fff', color: '#1a1a1a', scrollBehavior: 'smooth' }}>
       <nav style={{ 
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000, height: '72px', 
-        display: 'flex', alignItems: 'center', padding: '0 20px', 
+        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
+        padding: '0 20px',
         background: isScrolled ? 'rgba(255, 255, 255, 0.95)' : 'transparent', 
         backdropFilter: isScrolled ? 'blur(10px)' : 'none', 
         borderBottom: isScrolled ? '0.5px solid #eee' : 'none', transition: 'all 0.3s' 
       }}>
-        <div style={{ maxWidth: '1200px', width: '100%', margin: '0 auto', display: 'flex', alignItems: 'center' }}>
+        <div style={{ maxWidth: '1200px', width: '100%', height: '72px', margin: '0 auto', display: 'flex', alignItems: 'center' }}>
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}>
             <div style={{ width: '32px', height: '32px', background: '#1D9E75', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Heart size={20} fill="#fff" color="#fff" />
@@ -72,7 +86,7 @@ export default function LandingPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginLeft: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }} className="desktop-only">
-              {navLinks.map(l => <Link key={l.name} href={l.href} style={{ textDecoration: 'none', color: '#444', fontSize: '14px', fontWeight: '600' }}>{l.name}</Link>)}
+              {NAV_LINKS.map(l => <Link key={l.name} href={l.href} style={{ textDecoration: 'none', color: '#444', fontSize: '14px', fontWeight: '600' }}>{l.name}</Link>)}
               {!isLoggedIn && <Link href="/login" style={{ textDecoration: 'none', color: '#444', fontSize: '14px', fontWeight: '600' }}>로그인</Link>}
             </div>
             
@@ -84,6 +98,10 @@ export default function LandingPage() {
               {isLoggedIn ? "대시보드" : "시작하기"}
             </Link>
           </div>
+        </div>
+        <div className="mobile-only" style={{ justifyContent: 'center', gap: '24px', paddingBottom: '12px' }}>
+          {NAV_LINKS.map(l => <Link key={l.name} href={l.href} style={{ textDecoration: 'none', color: '#444', fontSize: '14px', fontWeight: '600' }}>{l.name}</Link>)}
+          {!isLoggedIn && <Link href="/login" style={{ textDecoration: 'none', color: '#444', fontSize: '14px', fontWeight: '600' }}>로그인</Link>}
         </div>
       </nav>
 
@@ -108,7 +126,7 @@ export default function LandingPage() {
           fontSize: 'clamp(15px, 3vw, 18px)', color: '#666', maxWidth: '600px', 
           margin: '0 auto 40px', lineHeight: '1.6', fontWeight: '500' 
         }}>
-          관심 있는 의약품을 검색해 보고 스마트하게 관리하세요.
+          드시는 약을 검색하고, 약과 병원 기록을 한곳에 모아 보세요.
         </p>
 
         {/* [메인 검색창 구성 - 전용 페이지 리다이렉트 방식] */}
@@ -242,18 +260,39 @@ export default function LandingPage() {
         </div>
       )}
 
-      <section style={{ padding: '80px 20px', maxWidth: '1200px', margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
-          {[
-            { title: '실시간 복약 알림', desc: '약 먹을 시간을 놓치지 않도록 자동 알림을 보내드려요.' },
-            { title: '병원 동행 리포트', desc: '진료 내용을 꼼꼼히 기록하여 자녀분께 전달합니다.' },
-            { title: '지능형 건강 분석', desc: '빅데이터 기반으로 중복 처방 위험을 미리 감지합니다.' }
-          ].map((feat, i) => (
-            <div key={i} style={{ padding: '32px', background: '#f8fafc', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
-              <h3 style={{ fontSize: '20px', fontWeight: '900', marginBottom: '12px' }}>{feat.title}</h3>
-              <p style={{ color: '#666', lineHeight: '1.6', fontSize: '15px' }}>{feat.desc}</p>
+      <section id="features" className="landing-section" style={{ padding: '80px 20px', maxWidth: '1200px', margin: '0 auto' }}>
+        <h2 style={{ fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: '900', textAlign: 'center', margin: '0 0 12px' }}>서비스 소개</h2>
+        <p style={{ color: '#666', fontSize: '16px', lineHeight: '1.7', textAlign: 'center', maxWidth: '640px', margin: '0 auto 40px' }}>
+          부모님이 드시는 약과 다녀온 병원을 자녀가 한곳에 기록하고 확인하는 서비스입니다.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '24px' }}>
+          {FEATURES.map((feat) => (
+            <div key={feat.title} style={{ padding: '32px', background: '#f8fafc', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
+              {feat.upcoming && <span style={{ display: 'inline-block', background: '#FAEEDA', color: '#633806', padding: '4px 12px', borderRadius: '20px', fontSize: '13px', fontWeight: '800', marginBottom: '12px' }}>준비 중</span>}
+              <h3 style={{ fontSize: '20px', fontWeight: '900', margin: '0 0 12px' }}>{feat.title}</h3>
+              <p style={{ color: '#666', lineHeight: '1.6', fontSize: '15px', margin: 0 }}>{feat.desc}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="how-it-works" className="landing-section" style={{ padding: '80px 20px', background: '#F0F9F6' }}>
+        <div style={{ maxWidth: '760px', margin: '0 auto' }}>
+          <h2 style={{ fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: '900', textAlign: 'center', margin: '0 0 40px' }}>이용 방법</h2>
+          <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {STEPS.map((step, i) => (
+              <li key={step.title} style={{ display: 'flex', gap: '20px', background: '#fff', padding: '24px', borderRadius: '20px', border: '1px solid #E1F5EE' }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: '36px', height: '36px', borderRadius: '50%', background: '#1D9E75', color: '#fff', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
+                <div>
+                  <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '4px 0 8px' }}>{step.title}</h3>
+                  <p style={{ color: '#666', lineHeight: '1.6', fontSize: '15px', margin: 0 }}>{step.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p style={{ color: '#666', fontSize: '14px', lineHeight: '1.6', textAlign: 'center', margin: '24px 0 0' }}>
+            부분케어는 기록을 돕는 서비스이며 의사나 약사의 진단과 상담을 대신하지 않습니다.
+          </p>
         </div>
       </section>
 

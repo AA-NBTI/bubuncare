@@ -1,4 +1,4 @@
-const PROTECTED_PATHS = /^\/(dashboard|profile|guardian)(\/|$)/;
+const PROTECTED_PATHS = /^\/(dashboard|profile|guardian|medications)(\/|$)/;
 const DEMO_FORMS = /^\/(profile\/new|guardian\/edit|profile\/[^/]+\/edit)$/;
 
 // 데모 데이터만 다루는 화면. DB를 읽거나 쓰지 않으므로 로그인 없이 열 수 있다.
@@ -23,6 +23,19 @@ export function safeNextPath(next) {
   } catch {
     return fallback;
   }
+}
+
+// 로그인이나 등록을 마친 뒤 돌아올 주소를 붙인다.
+export function withNext(path, next) {
+  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
+}
+
+// 고른 약을 등록하러 가는 주소. 로그인과 이용자 선택은 도착한 화면에서 처리한다.
+export function registerDrugPath(drug) {
+  const query = new URLSearchParams({ name: drug.itemName });
+  const dosage = drug.useMethodQesitm?.replace(/<[^>]*>?/gm, '').split('.')[0].trim();
+  if (dosage) query.set('dosage', dosage.substring(0, 100));
+  return `/medications/register?${query}`;
 }
 
 const AUTH_MESSAGES = {

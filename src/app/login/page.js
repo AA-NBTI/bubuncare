@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Heart, Mail, Lock, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthProvider';
-import { authErrorMessage, safeNextPath } from '@/lib/authHelpers';
+import { authErrorMessage, safeNextPath, withNext } from '@/lib/authHelpers';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -130,7 +130,7 @@ export default function LoginPage() {
 
         <div style={{ marginTop: '40px', textAlign: 'center', fontSize: '14px', color: '#666' }}>
           아직 회원이 아니신가요? 
-          <Link href="/signup" style={{ marginLeft: '8px', color: '#1D9E75', fontWeight: 'bold', textDecoration: 'none' }}>지금 가입하기</Link>
+          <Link href={withNext('/signup', searchParams.get('next'))} style={{ marginLeft: '8px', color: '#1D9E75', fontWeight: 'bold', textDecoration: 'none' }}>지금 가입하기</Link>
         </div>
       </div>
     </div>

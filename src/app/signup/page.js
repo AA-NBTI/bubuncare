@@ -1,14 +1,15 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Heart, UserCheck, ShieldCheck, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthProvider';
-import { authErrorMessage } from '@/lib/authHelpers';
+import { authErrorMessage, safeNextPath, withNext } from '@/lib/authHelpers';
 
 export default function SignupPage() {
   const router = useRouter();
+  const next = useSearchParams().get('next');
   const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [role, setRole] = useState('');
@@ -18,12 +19,12 @@ export default function SignupPage() {
   const [mailSent, setMailSent] = useState(false);
 
   const userId = user?.id;
-  const firstPage = role === 'guardian' ? '/profile/new' : '/guardian/new';
+  const firstPage = withNext(role === 'guardian' ? '/profile/new' : '/guardian/new', next);
 
   // 가입 직후에는 첫 등록 화면으로, 이미 로그인된 상태로 들어왔다면 대시보드로 이동
   useEffect(() => {
-    if (userId) router.replace(loading ? firstPage : '/dashboard');
-  }, [userId, loading, firstPage, router]);
+    if (userId) router.replace(loading ? firstPage : safeNextPath(next));
+  }, [userId, loading, firstPage, next, router]);
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -64,7 +65,7 @@ export default function SignupPage() {
         {mailSent ? (
           <div role="status" style={{ textAlign: 'center', color: '#555', fontSize: '15px', lineHeight: '1.7' }}>
             <p style={{ margin: '0 0 24px' }}><strong>{formData.email.trim()}</strong>으로 인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 완료됩니다. 이미 가입한 이메일이라면 로그인해 주세요.</p>
-            <Link href="/login" style={{ color: '#1D9E75', fontWeight: 'bold', textDecoration: 'none' }}>로그인 화면으로</Link>
+            <Link href={withNext('/login', next)} style={{ color: '#1D9E75', fontWeight: 'bold', textDecoration: 'none' }}>로그인 화면으로</Link>
           </div>
         ) : step === 1 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

@@ -2,7 +2,8 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Pill, Activity, Clock, ShieldAlert, ChevronRight, Loader, Share2, Heart } from 'lucide-react';
-import Link from 'next/link';
+import { registerDrugPath } from '@/lib/authHelpers';
+import { useSavedDrugs, toggleSavedDrug } from '@/lib/savedDrugs';
 
 function DrugDetailContent() {
   const router = useRouter();
@@ -13,6 +14,14 @@ function DrugDetailContent() {
   const [drug, setDrug] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState('');
+  const isSaved = useSavedDrugs().some((d) => d.itemName === drug?.itemName);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     async function fetchDrugInfo() {
@@ -43,6 +52,27 @@ function DrugDetailContent() {
       fetchDrugInfo();
     }
   }, [drugName]);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: drug.itemName, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setNotice('주소를 복사했습니다.');
+      }
+    } catch (err) {
+      // 이용자가 공유 창을 닫은 것은 오류가 아니다.
+      if (err.name !== 'AbortError') setNotice('공유하지 못했습니다. 주소창의 주소를 복사해 주세요.');
+    }
+  };
+
+  const handleSave = () => {
+    const saved = toggleSavedDrug({ itemName: drug.itemName, entpName: drug.entpName, reportNo: searchParams.get('reportNo') || undefined });
+    if (!saved) setNotice('이 브라우저에서는 찜을 저장할 수 없습니다.');
+    else setNotice(isSaved ? '찜을 해제했습니다.' : '찜했습니다. 약 검색 화면에서 볼 수 있습니다.');
+  };
 
   const handleBack = () => {
     router.back();
@@ -79,8 +109,8 @@ function DrugDetailContent() {
             <ArrowLeft size={24} />
           </button>
           <div style={{ display: 'flex', gap: '12px' }}>
-            <button style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}><Share2 size={24}/></button>
-            <button style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}><Heart size={24}/></button>
+            <button type="button" aria-label="공유하기" onClick={handleShare} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}><Share2 size={24}/></button>
+            <button type="button" aria-label="찜하기" aria-pressed={isSaved} onClick={handleSave} style={{ background: 'none', border: 'none', color: isSaved ? '#ee4035' : '#64748b', cursor: 'pointer' }}><Heart size={24} fill={isSaved ? '#ee4035' : 'none'}/></button>
           </div>
         </div>
       </div>
@@ -118,11 +148,13 @@ function DrugDetailContent() {
         </div>
       </main>
 
+      <div role="status" style={{ position: 'fixed', bottom: '120px', left: '50%', transform: 'translateX(-50%)', zIndex: 110, background: '#1a222d', color: '#fff', padding: notice ? '12px 20px' : 0, borderRadius: '12px', fontSize: '14px', width: 'max-content', maxWidth: '90vw' }}>{notice}</div>
+
       {/* 하단 고정 액션바 */}
       <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #e2e8f0', padding: '20px', zIndex: 100 }}>
         <div style={{ maxWidth: '800px', margin: '0 auto' }}>
           <button 
-            onClick={() => router.push(`/signup?redirect=medication&drugName=${encodeURIComponent(drug.itemName)}`)}
+            onClick={() => router.push(registerDrugPath(drug))}
             style={{ 
               width: '100%', background: '#1D9E75', color: '#fff', border: 'none', 
               padding: '20px', borderRadius: '18px', fontSize: '18px', fontWeight: '900', 

@@ -2,12 +2,15 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useSavedDrugs } from '@/lib/savedDrugs';
+import { registerDrugPath } from '@/lib/authHelpers';
 import { ArrowLeft, Search, Pill, ChevronRight, Loader, Heart, Activity, Clock, AlertTriangle, ChevronDown } from 'lucide-react';
 
 function SearchResultsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
+  const savedDrugs = useSavedDrugs();
   
   const [searchTerm, setSearchTerm] = useState(query);
   const [results, setResults] = useState([]);
@@ -142,7 +145,7 @@ function SearchResultsContent() {
               오메가3, 비타민 등 <strong>건강기능식품</strong>은 의약품 데이터베이스에 없을 수 있습니다.<br/>
               정보가 검색되지 않아도 직접 내용을 입력하여 등록할 수 있습니다.
             </p>
-            <Link href="/signup?redirect=medication" style={{ 
+            <Link href={registerDrugPath({ itemName: query })} style={{
               marginTop: '24px', display: 'inline-block', background: '#378ADD', color: '#fff', 
               padding: '14px 24px', borderRadius: '12px', textDecoration: 'none', fontWeight: '800'
             }}>
@@ -151,11 +154,21 @@ function SearchResultsContent() {
           </div>
         )}
 
+        {savedDrugs.length > 0 && (
+          <div style={{ marginTop: '48px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '900', color: '#1a222d', margin: '0 0 4px' }}>찜한 약</h2>
+            <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 16px' }}>이 기기의 브라우저에만 저장됩니다.</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {savedDrugs.map((drug) => <DrugCard key={drug.itemName} drug={drug} router={router} />)}
+            </div>
+          </div>
+        )}
+
         <div style={{ marginTop: '48px', padding: '32px', background: '#1D9E75', borderRadius: '24px', color: '#fff', textAlign: 'center' }}>
           <h2 style={{ fontSize: '20px', fontWeight: '800', marginBottom: '12px' }}>부모님 건강 관리를 시작하세요</h2>
           <p style={{ opacity: 0.9, fontSize: '15px', marginBottom: '24px', lineHeight: '1.6' }}>
             검색하신 약을 부모님 복약 리스트에 등록하고<br/>
-            실시간 복약 알림과 병원 동행 리포트를 받아보세요.
+            병원 기록과 의료비도 함께 확인해 보세요.
           </p>
           <Link href="/signup" style={{ 
             background: '#fff', color: '#1D9E75', padding: '14px 28px', 

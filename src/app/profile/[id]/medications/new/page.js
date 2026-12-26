@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft, Pill, PlusCircle, Camera, ScanLine, X, CheckCircle, Loader } from 'lucide-react';
 
@@ -99,6 +99,8 @@ function parseMedicationText(text) {
 export default function NewMedication() {
   const router = useRouter();
   const { id: profileId } = useParams();
+  const searchParams = useSearchParams();
+  const pickedName = searchParams.get('name') || ''; // 검색 화면에서 고른 약
   const [loading, setLoading] = useState(false);
   const [hospitals, setHospitals] = useState([]);
   const [ocrState, setOcrState] = useState('idle'); // idle | scanning | done | error
@@ -115,7 +117,7 @@ export default function NewMedication() {
   }, [profileId]);
 
   const [formData, setFormData] = useState({
-    drug_name: '',
+    drug_name: pickedName,
     morning: false,
     afternoon: false,
     evening: false,
@@ -123,20 +125,21 @@ export default function NewMedication() {
     caution_memo: '',
     purchase_type: 'hospital',
     hospital_id: '',
-    dosage: '',
+    dosage: searchParams.get('dosage') || '',
     symptom_tag: '',
     cost: '',
     purchase_date: new Date().toISOString().split('T')[0]
   });
 
   // 검색 관련 상태
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(pickedName);
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showResults, setShowResults] = useState(false);
 
   // 약물 검색 로직
   useEffect(() => {
+    if (pickedName && searchTerm === pickedName) return; // 이미 고른 약은 다시 검색하지 않는다
     const delayDebounceFn = setTimeout(async () => {
       if (searchTerm.length >= 2) {
         setIsSearching(true);
@@ -157,7 +160,7 @@ export default function NewMedication() {
     }, 500); // 500ms 디바운스
 
     return () => clearTimeout(delayDebounceFn);
-  }, [searchTerm]);
+  }, [searchTerm, pickedName]);
 
   const selectDrug = (drug) => {
     setFormData(prev => ({

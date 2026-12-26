@@ -1,12 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthProvider';
+import { safeNextPath } from '@/lib/authHelpers';
 import { ShieldCheck, Save, ArrowLeft, UserCircle } from 'lucide-react';
 
 export default function NewGuardian() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -27,7 +29,7 @@ export default function NewGuardian() {
       alert('등록 오류: ' + error.message);
     } else {
       alert('보호자 등록 완료');
-      router.push('/dashboard');
+      router.push(safeNextPath(searchParams.get('next')));
     }
     setLoading(false);
   };

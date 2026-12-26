@@ -63,11 +63,15 @@ export default function DemoDashboard() {
     setTimeout(() => setLoading(false), 300);
   }, [tab]);
 
-  if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>데이터를 정밀 복구 중...</div>;
+  if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>예시 화면을 불러오는 중...</div>;
 
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '0', boxSizing: 'border-box' }}>
       
+      <p style={{ margin: '0 0 16px', padding: '14px 16px', background: '#FAEEDA', color: '#633806', borderRadius: '12px', fontSize: '14px', lineHeight: '1.6' }}>
+        <strong>가상의 예시 화면입니다.</strong> 인물, 기록, 절감액과 분석 결과는 모두 꾸며낸 것이며, 일부 분석은 아직 제공하지 않습니다.
+      </p>
+
       {/* --- 1. 대시보드 홈 (12개 데이터 기반 통계) --- */}
       {tab === 'dashboard' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
