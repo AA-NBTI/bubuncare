@@ -2,12 +2,13 @@
 import { useState, useEffect } from 'react';
 import { Pill, Hospital, Calendar, Bell, ChevronDown, ChevronUp, TrendingUp, Wallet, Activity, Clock, CheckCircle2, Heart, BarChart3, PieChart, ArrowLeft, MapPin, ReceiptText, ShieldAlert, AlertTriangle, Coins, Zap, ArrowDownCircle, Target, Sparkles, FileText, Database, ShieldCheck, Settings, UserPlus, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthProvider';
 
 export default function DashboardHome() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const userId = useAuth().user?.id;
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [hospitals, setHospitals] = useState([]);
@@ -16,29 +17,50 @@ export default function DashboardHome() {
   const [selectedTime, setSelectedTime] = useState(null);
 
   useEffect(() => {
-    const checkAuthAndFetch = async () => {
+    if (!userId) return;
+    const fetchDashboard = async () => {
       setLoading(true);
-      localStorage.setItem('isLoggedIn', 'true');
       
-      const { data: { session } } = await supabase.auth.getSession();
-      // 1. 프로필 로드
-      const { data: profileData } = await supabase.from('care_profiles').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle();
+      // 1. 내가 등록한 프로필 중 가장 최근 것
+      const { data: profileData, error: profileError } = await supabase
+        .from('care_profiles')
+        .select('*')
+        .eq('child_user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
       
+      if (profileError) {
+        console.error('Profile fetch error:', profileError);
+      }
+
       if (profileData) {
         setProfile(profileData);
-        // 2. 병원 및 약물 데이터 로드
-        const { data: hospData } = await supabase.from('hospital_cards').select('*').eq('profile_id', profileData.id);
-        const { data: medData } = await supabase.from('medications').select('*').eq('profile_id', profileData.id);
         
-        setHospitals(hospData || []);
-        setMedications(medData || []);
-        if (hospData?.length > 0) setExpandedHospital(hospData[0].hospital_name);
+        // 2. 병원 및 약물 데이터 병렬 로드
+        const [hospRes, medRes] = await Promise.all([
+          supabase.from('hospital_cards').select('*').eq('profile_id', profileData.id),
+          supabase.from('medications').select('*, hospital_cards(hospital_name)').eq('profile_id', profileData.id)
+        ]);
+        
+        // 데이터 가공: join된 병원 이름을 평탄화(flatten)
+        const processedMeds = (medRes.data || []).map(m => ({
+          ...m,
+          hospital_name: m.hospital_cards?.hospital_name || '자가 등록'
+        }));
+
+        setHospitals(hospRes.data || []);
+        setMedications(processedMeds);
+        
+        if (hospRes.data?.length > 0) {
+          setExpandedHospital(hospRes.data[0].id); // ID로 변경
+        }
       }
       setLoading(false);
     };
 
-    checkAuthAndFetch();
-  }, [router]);
+    fetchDashboard();
+  }, [userId]);
 
   // --- 실제 데이터 기반 통계 계산 ---
   const totalCost = () => {
@@ -57,13 +79,39 @@ export default function DashboardHome() {
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{profile?.name || '부모님'} 데이터 분석 중...</div>;
   
   if (!profile) return (
-    <div style={{ padding: '40px', background: '#fff', borderRadius: '32px', border: '1px solid #e1e8ef', textAlign: 'center' }}>
-      <div style={{ width: '80px', height: '80px', background: '#F0F9F6', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 32px' }}>
-        <UserPlus size={40} color="#1D9E75" />
+    <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div style={{ padding: '40px', background: '#fff', borderRadius: '32px', border: '1px solid #e1e8ef', textAlign: 'center' }}>
+        <div style={{ width: '80px', height: '80px', background: '#F0F9F6', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 32px' }}>
+          <UserPlus size={40} color="#1D9E75" />
+        </div>
+        <h2 style={{ fontSize: '24px', fontWeight: '800', marginBottom: '16px' }}>첫 이용자 등록</h2>
+        <p style={{ color: '#666', lineHeight: '1.6', maxWidth: '400px', margin: '0 auto 40px' }}>의료 정보의 자산화를 시작해 보세요. 병원과 약물을 등록하면 데모에서 보신 스마트 통계를 즉시 제공합니다.</p>
+        <Link href="/profile/new" style={{ display: 'inline-flex', padding: '16px 48px', background: '#1D9E75', color: '#fff', borderRadius: '16px', fontWeight: '800', textDecoration: 'none', fontSize: '18px', marginBottom: '8px' }}>등록하기</Link>
       </div>
-      <h2 style={{ fontSize: '24px', fontWeight: '800', marginBottom: '16px' }}>첫 이용자 등록</h2>
-      <p style={{ color: '#666', lineHeight: '1.6', maxWidth: '400px', margin: '0 auto 40px' }}>의료 정보의 자산화를 시작해 보세요. 병원과 약물을 등록하면 데모에서 보신 스마트 통계를 즉시 제공합니다.</p>
-      <Link href="/profile/new" style={{ display: 'inline-flex', padding: '20px 48px', background: '#1D9E75', color: '#fff', borderRadius: '16px', fontWeight: '800', textDecoration: 'none', fontSize: '18px' }}>등록하기</Link>
+
+      <div style={{ padding: '0 8px' }}>
+        <h3 style={{ fontSize: '16px', fontWeight: '900', marginBottom: '16px', color: '#1a222d' }}>실시간 케어 정보 찾기</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+          <Link href="/hospitals/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 8px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+            <div style={{ width: '44px', height: '44px', background: '#f0f9f6', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+              <Hospital size={22} color="#1D9E75" />
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: '900', color: '#1a222d' }}>병원 찾기</div>
+          </Link>
+          <Link href="/pharmacies/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 8px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+            <div style={{ width: '44px', height: '44px', background: '#eff6ff', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+              <Pill size={22} color="#3b82f6" />
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: '900', color: '#1a222d' }}>약국 찾기</div>
+          </Link>
+          <Link href="/companies/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 8px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+            <div style={{ width: '44px', height: '44px', background: '#fff7ed', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+              <Database size={22} color="#f59e0b" />
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: '900', color: '#1a222d' }}>제약사 조회</div>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 
@@ -83,27 +131,51 @@ export default function DashboardHome() {
 
       {/* 2. 통계 요약 카드 (데모 UI 이식) */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-        <div style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-          <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>실부담 지출액</div>
-          <div style={{ fontSize: '22px', fontWeight: '900', color: '#1a1a1a' }}>{(totalCost() / 10000).toFixed(1)}만</div>
+        <div style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #e2e8f0', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+          <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px', fontWeight: '700' }}>실부담 지출액</div>
+          <div style={{ fontSize: '24px', fontWeight: '900', color: '#1a1a1a' }}>{(totalCost() / 10000).toFixed(1)}<span style={{ fontSize: '16px', fontWeight: '700', marginLeft: '2px' }}>만</span></div>
         </div>
-        <div style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-          <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>연결된 전문기관</div>
-          <div style={{ fontSize: '22px', fontWeight: '900', color: '#1D9E75' }}>{hospitals.length}소</div>
+        <div style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #1D9E75', textAlign: 'center', boxShadow: '0 4px 12px rgba(29, 158, 117, 0.08)' }}>
+          <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px', fontWeight: '700' }}>연결된 전문기관</div>
+          <div style={{ fontSize: '24px', fontWeight: '900', color: '#1D9E75' }}>{hospitals.length}<span style={{ fontSize: '16px', fontWeight: '700', marginLeft: '2px' }}>곳</span></div>
         </div>
       </div>
 
       {/* 3. 스마트 케어 종합 리포트 (데이터 기반 생성) */}
-      <div style={{ background: 'linear-gradient(135deg, #1D9E75 0%, #085041 100%)', padding: '24px', borderRadius: '24px', color: '#fff', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ background: 'linear-gradient(135deg, #1D9E75 0%, #085041 100%)', padding: '24px', borderRadius: '24px', color: '#fff', position: 'relative', overflow: 'hidden', boxShadow: '0 10px 20px rgba(29, 158, 117, 0.2)' }}>
         <ShieldCheck size={80} style={{ position: 'absolute', bottom: '-20px', right: '-10px', opacity: 0.1 }} />
         <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Sparkles size={20}/> 지능형 통합 리포트</h3>
         <p style={{ fontSize: '14px', lineHeight: '1.6', opacity: 0.9, margin: 0 }}>
           {hospitals.length > 0 ? (
-            `${profile.name}님은 현재 ${hospitals.length}개의 전문 의료기관과 연결되어 있습니다. ${medications.length}종의 약물 데이터를 분석한 결과, 계층화된 정보 관리가 원활히 이루어지고 있습니다.`
+            `${profile.name}님은 현재 ${hospitals.length}개의 전문 의료기관과 연결되어 있습니다. ${medications.length}종의 약물 데이터를 통합 분석하여 복약 위험도를 상시 모니터링 중입니다.`
+          ) : medications.length > 0 ? (
+            `${profile.name}님의 ${medications.length}종 약물 정보가 등록되었습니다. 정확한 분석을 위해 처방받으신 병원 정보를 추가로 등록해 주시면 의료기관별 정밀 진단 리포트를 생성해 드립니다.`
           ) : (
-             "아직 등록된 병원 정보가 없습니다. 병원 방문 기록이나 처방전을 등록하시면 이곳에서 모바일 최적화 분석을 시작합니다."
+            "아직 등록된 의료 정보가 없습니다. 병원 방문 기록이나 처방전을 등록하시면 이곳에서 AI 기반의 모바일 최적화 분석을 시작합니다."
           )}
         </p>
+      </div>
+
+      {/* 실시간 인프라 검색 링크 */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+        <Link href="/hospitals/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 8px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+          <div style={{ width: '44px', height: '44px', background: '#f0f9f6', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+            <Hospital size={22} color="#1D9E75" />
+          </div>
+          <div style={{ fontSize: '13px', fontWeight: '900', color: '#1a222d' }}>병원 찾기</div>
+        </Link>
+        <Link href="/pharmacies/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 8px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+          <div style={{ width: '44px', height: '44px', background: '#eff6ff', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+            <Pill size={22} color="#3b82f6" />
+          </div>
+          <div style={{ fontSize: '13px', fontWeight: '900', color: '#1a222d' }}>약국 찾기</div>
+        </Link>
+        <Link href="/companies/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 8px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+          <div style={{ width: '44px', height: '44px', background: '#fff7ed', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+            <Database size={22} color="#f59e0b" />
+          </div>
+          <div style={{ fontSize: '13px', fontWeight: '900', color: '#1a222d' }}>제약사 조회</div>
+        </Link>
       </div>
 
       {/* 4. 시간대별 복약 현황 (간소화) */}
@@ -130,11 +202,12 @@ export default function DashboardHome() {
           <div style={{ padding: '60px 20px', textAlign: 'center', background: '#fff', borderRadius: '20px', border: '1px dashed #ccc', color: '#999', fontSize: '14px' }}>첫 번째 병원 정보를 등록해 주세요.</div>
         ) : (
           hospitals.map(h => {
-             const hMeds = medications.filter(m => m.hospital_name === h.hospital_name);
-             const isExpanded = expandedHospital === h.hospital_name;
+             // ID 기반으로 약물 필터링
+             const hMeds = medications.filter(m => m.hospital_id === h.id);
+             const isExpanded = expandedHospital === h.id;
              return (
               <div key={h.id} style={{ background: '#fff', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-                <div onClick={() => setExpandedHospital(isExpanded ? null : h.hospital_name)} style={{ padding: '18px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isExpanded ? '#F0F9F6' : '#fff' }}>
+                <div onClick={() => setExpandedHospital(isExpanded ? null : h.id)} style={{ padding: '18px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isExpanded ? '#F0F9F6' : '#fff' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <Hospital size={18} color="#1D9E75" />
                     <span style={{ fontSize: '15px', fontWeight: '900' }}>{h.hospital_name}</span>
@@ -199,28 +272,51 @@ export default function DashboardHome() {
               <h3 style={{ fontSize: '18px', fontWeight: 'bold', margin: 0 }}>{selectedTime.label} 복용 목록</h3>
               <button onClick={() => setSelectedTime(null)} style={{ background: 'none', border: 'none', color: '#999' }}><X size={24}/></button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '60vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '60vh', overflowY: 'auto', padding: '4px' }}>
               {selectedTime.list.map(m => (
                 <div 
                   key={m.id} 
                   onClick={() => router.push(`/profile/${profile.id}/medications/${m.id}`)}
                   style={{ 
-                    display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', 
-                    background: '#f8fafc', borderRadius: '16px', cursor: 'pointer',
-                    border: '1px solid transparent', transition: 'border-color 0.2s'
+                    display: 'flex', alignItems: 'center', gap: '16px', padding: '20px', 
+                    background: '#fff', borderRadius: '20px', cursor: 'pointer',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                    border: `1px solid #f1f5f9`,
+                    transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
                   }}
-                  onMouseEnter={e => e.currentTarget.style.borderColor = selectedTime.color}
-                  onMouseLeave={e => e.currentTarget.style.borderColor = 'transparent'}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                    e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.08)';
+                    e.currentTarget.style.borderColor = selectedTime.color;
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)';
+                    e.currentTarget.style.borderColor = '#f1f5f9';
+                  }}
                 >
-                  <Pill size={20} color={selectedTime.color} />
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: '900' }}>{m.drug_name}</div>
-                    <div style={{ fontSize: '12px', color: '#888' }}>{m.dosage} · {m.hospital_name || '자가등록'}</div>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: `${selectedTime.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Pill size={22} color={selectedTime.color} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '16px', fontWeight: '900', color: '#1a1a1a', marginBottom: '4px' }}>{m.drug_name}</div>
+                    <div style={{ fontSize: '13px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Activity size={12}/> {m.dosage} · <Hospital size={12}/> {m.hospital_name || '자가등록'}
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-            <button onClick={() => setSelectedTime(null)} style={{ width: '100%', marginTop: '24px', padding: '18px', borderRadius: '16px', background: '#1D9E75', color: '#fff', fontWeight: '900', border: 'none' }}>확인 완료</button>
+            <button 
+              onClick={() => setSelectedTime(null)} 
+              style={{ 
+                width: '100%', marginTop: '24px', padding: '20px', borderRadius: '18px', 
+                background: selectedTime.color, color: '#fff', fontWeight: '900', border: 'none',
+                boxShadow: `0 8px 16px ${selectedTime.color}40`, fontSize: '16px', cursor: 'pointer'
+              }}
+            >
+              복용 완료
+            </button>
           </div>
         </div>
       )}

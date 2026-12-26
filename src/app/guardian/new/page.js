@@ -2,10 +2,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthProvider';
 import { ShieldCheck, Save, ArrowLeft, UserCircle } from 'lucide-react';
 
 export default function NewGuardian() {
   const router = useRouter();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -19,7 +21,7 @@ export default function NewGuardian() {
 
     const { error } = await supabase
       .from('guardian_profiles')
-      .insert([formData]);
+      .upsert([{ ...formData, user_id: user.id }], { onConflict: 'user_id' });
 
     if (error) {
       alert('등록 오류: ' + error.message);

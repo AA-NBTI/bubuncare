@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local backup (API Keys)
+/업데이트
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

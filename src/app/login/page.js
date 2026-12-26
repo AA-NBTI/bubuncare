@@ -1,22 +1,56 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Heart, Mail, Lock, ArrowRight, Github } from 'lucide-react';
+import { Heart, Mail, Lock, ArrowRight } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthProvider';
+import { authErrorMessage, safeNextPath } from '@/lib/authHelpers';
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const handleLogin = (e) => {
+  const userId = user?.id;
+  const nextPath = safeNextPath(searchParams.get('next'));
+
+  // 로그인에 성공했거나 이미 로그인된 경우 이동
+  useEffect(() => {
+    if (userId) router.replace(nextPath);
+  }, [userId, nextPath, router]);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
-    // 실제 인증 로직은 추후 Supabase Auth와 연결 가능합니다.
-    // 현재는 대시보드 진입을 위한 흐름만 구축합니다.
-    setTimeout(() => {
-      router.push('/dashboard');
+    setError('');
+    setNotice('');
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (signInError) {
+      setError(authErrorMessage(signInError));
       setLoading(false);
-    }, 800);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError('비밀번호를 재설정할 이메일 주소를 먼저 입력해 주세요.');
+      return;
+    }
+    setLoading(true);
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (resetError) setError(authErrorMessage(resetError));
+    else setNotice('가입된 이메일이라면 비밀번호 재설정 메일이 도착합니다. 메일함을 확인해 주세요.');
+    setLoading(false);
   };
 
   return (
@@ -46,21 +80,26 @@ export default function LoginPage() {
           <div style={{ position: 'relative' }}>
             <Mail size={18} color="#999" style={{ position: 'absolute', left: '14px', top: '15px' }} />
             <input 
-              type="email" required placeholder="이메일 주소"
+              type="email" name="email" autoComplete="email" required placeholder="이메일 주소" aria-label="이메일 주소"
+              value={email} onChange={(e) => setEmail(e.target.value)}
               style={{ width: '100%', padding: '14px 14px 14px 44px', borderRadius: '12px', border: '1px solid #ddd', fontSize: '15px', boxSizing: 'border-box' }}
             />
           </div>
           <div style={{ position: 'relative' }}>
             <Lock size={18} color="#999" style={{ position: 'absolute', left: '14px', top: '15px' }} />
             <input 
-              type="password" required placeholder="비밀번호"
+              type="password" name="password" autoComplete="current-password" required placeholder="비밀번호" aria-label="비밀번호"
+              value={password} onChange={(e) => setPassword(e.target.value)}
               style={{ width: '100%', padding: '14px 14px 14px 44px', borderRadius: '12px', border: '1px solid #ddd', fontSize: '15px', boxSizing: 'border-box' }}
             />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button type="button" style={{ background: 'none', border: 'none', color: '#999', fontSize: '13px', cursor: 'pointer' }}>비밀번호를 잊으셨나요?</button>
+            <button type="button" onClick={handleForgotPassword} disabled={loading} style={{ background: 'none', border: 'none', color: '#666', fontSize: '13px', cursor: 'pointer' }}>비밀번호를 잊으셨나요?</button>
           </div>
+
+          {error && <p role="alert" style={{ margin: 0, padding: '12px 14px', borderRadius: '12px', background: '#fff1f0', color: '#cf1322', fontSize: '14px', lineHeight: '1.5' }}>{error}</p>}
+          {notice && <p role="status" style={{ margin: 0, padding: '12px 14px', borderRadius: '12px', background: '#E1F5EE', color: '#085041', fontSize: '14px', lineHeight: '1.5' }}>{notice}</p>}
 
           <button 
             type="submit" disabled={loading}
@@ -71,25 +110,22 @@ export default function LoginPage() {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
             }}
           >
-            {loading ? '인증 중...' : '확인하고 시작하기'} <ArrowRight size={18} />
+            {loading ? '처리 중...' : '확인하고 시작하기'} <ArrowRight size={18} />
           </button>
         </form>
 
-        {/* 간편 로그인 구분선 */}
+        {/* 간편 로그인: 제공업체 연동 전까지 비활성 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '32px 0' }}>
           <div style={{ flex: 1, height: '1px', background: '#eee' }}></div>
-          <span style={{ fontSize: '12px', color: '#ccc' }}>간편하게 시작하기</span>
+          <span style={{ fontSize: '12px', color: '#888' }}>간편 로그인 준비 중</span>
           <div style={{ flex: 1, height: '1px', background: '#eee' }}></div>
         </div>
-
-        {/* 소셜 로그인 버튼들 */}
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '1px solid #ddd', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '13px' }}>
-             <img src="https://upload.wikimedia.org/wikipedia/commons/e/e3/KakaoTalk_logo.svg" width="16" alt="kakao" /> 카카오
-          </button>
-          <button style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '1px solid #ddd', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '13px' }}>
-             <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/Naver_Logotype.svg" width="16" alt="naver" /> 네이버
-          </button>
+        <div style={{ display: 'flex', gap: '12px', opacity: 0.5 }}>
+          {['카카오', '네이버'].map((name) => (
+            <button key={name} type="button" disabled style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '1px solid #ddd', background: '#fff', cursor: 'not-allowed', fontSize: '13px' }}>
+              {name}
+            </button>
+          ))}
         </div>
 
         <div style={{ marginTop: '40px', textAlign: 'center', fontSize: '14px', color: '#666' }}>

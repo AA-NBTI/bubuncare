@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Pill, Save, Trash2, Hospital, Clock, Tag, FileText, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Pill, Save, Trash2, Hospital, Clock, Tag, FileText, AlertCircle, Sparkles, Activity, AlertTriangle } from 'lucide-react';
 
 export default function MedicationDetail() {
   const router = useRouter();
@@ -11,6 +11,7 @@ export default function MedicationDetail() {
   const [saving, setSaving] = useState(false);
   const [hospitals, setHospitals] = useState([]);
   const [formData, setFormData] = useState(null);
+  const [drugMetadata, setDrugMetadata] = useState(null);
 
   useEffect(() => {
     async function fetchData() {
@@ -31,7 +32,21 @@ export default function MedicationDetail() {
 
       setFormData(med);
 
-      // 2. 선택 가능한 병원 목록 로드
+      // 2. 추가 정보 로드 (식약처 API)
+      if (med.drug_name) {
+        try {
+          const res = await fetch(`/api/drugs/search?itemName=${encodeURIComponent(med.drug_name.split(' ')[0])}`);
+          const data = await res.json();
+          // 가장 유사한 결과 선택
+          if (data.items?.length > 0) {
+            setDrugMetadata(data.items[0]);
+          }
+        } catch (err) {
+          console.error('Drug metadata fetch failed:', err);
+        }
+      }
+
+      // 3. 선택 가능한 병원 목록 로드
       const { data: hosps } = await supabase
         .from('hospital_cards')
         .select('id, hospital_name')
@@ -218,6 +233,41 @@ export default function MedicationDetail() {
           </div>
         </div>
 
+        {/* 식약처 공인 약품 정보 (API 연동) */}
+        {drugMetadata && (
+          <div style={{ background: '#f0f9f6', padding: '24px', borderRadius: '24px', border: '1px solid #c8e6da' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px' }}>
+              <Sparkles size={18} color="#1D9E75" />
+              <h3 style={{ fontSize: '16px', fontWeight: '900', color: '#064e3b', margin: 0 }}>식약처 공인 약품 정보</h3>
+              <span style={{ fontSize: '11px', background: '#1D9E75', color: '#fff', padding: '2px 8px', borderRadius: '6px', fontWeight: '800' }}>LIVE</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <InfoRow title="효능 정보" icon={<Activity size={14}/>} content={drugMetadata.efcyQesitm} />
+              <InfoRow title="복용 방법" icon={<Clock size={14}/>} content={drugMetadata.useMethodQesitm} />
+              <div style={{ textAlign: 'center', marginTop: '8px' }}>
+                <button 
+                  type="button"
+                  onClick={() => router.push(`/drugs/${encodeURIComponent(drugMetadata.itemName)}`)}
+                  style={{ 
+                    background: 'none', border: '1px solid #1D9E75', color: '#1D9E75', 
+                    padding: '10px 16px', borderRadius: '10px', fontSize: '13px', 
+                    fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' 
+                  }}
+                >
+                  전체 상세 정보 보기 <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            {drugMetadata.itemImage && (
+              <div style={{ marginTop: '20px', textAlign: 'center' }}>
+                <img src={drugMetadata.itemImage} alt="약물 이미지" style={{ maxWidth: '100%', maxHeight: '180px', borderRadius: '16px', border: '1px solid #e1e8ef' }} />
+              </div>
+            )}
+          </div>
+        )}
+
         {/* OCR 기록 안내 (읽기 전용 스타일) */}
         {formData.caution_memo && formData.caution_memo.includes('[OCR 인식 기록]') && (
           <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
@@ -242,6 +292,20 @@ export default function MedicationDetail() {
           <Save size={20} /> {saving ? '저장 중...' : '상세 정보 수정 완료'}
         </button>
       </form>
+    </div>
+  );
+}
+
+function InfoRow({ title, icon, content, warning = false }) {
+  if (!content) return null;
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '800', color: warning ? '#ef4444' : '#1D9E75', marginBottom: '6px' }}>
+        {icon} {title}
+      </div>
+      <div style={{ fontSize: '13px', lineHeight: '1.6', color: '#1a222d', background: '#fff', padding: '12px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+        {content.replace(/<[^>]*>?/gm, '')}
+      </div>
     </div>
   );
 }

@@ -1,27 +1,50 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Heart, UserCheck, ShieldCheck, Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Heart, UserCheck, ShieldCheck, ArrowRight } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthProvider';
+import { authErrorMessage } from '@/lib/authHelpers';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [role, setRole] = useState('');
   const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const [mailSent, setMailSent] = useState(false);
 
-  const handleSignup = (e) => {
+  const userId = user?.id;
+  const firstPage = role === 'guardian' ? '/profile/new' : '/guardian/new';
+
+  // 가입 직후에는 첫 등록 화면으로, 이미 로그인된 상태로 들어왔다면 대시보드로 이동
+  useEffect(() => {
+    if (userId) router.replace(loading ? firstPage : '/dashboard');
+  }, [userId, loading, firstPage, router]);
+
+  const handleSignup = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
-    // [핵심] 브라우저에 로그인 상태 저장
-    localStorage.setItem('isLoggedIn', 'true');
-    
-    setTimeout(() => {
-      if (role === 'guardian') router.push('/profile/new');
-      else router.push('/guardian/new');
+    setError('');
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: formData.email.trim(),
+      password: formData.password,
+      options: {
+        data: { full_name: formData.name.trim(), role },
+        emailRedirectTo: `${window.location.origin}${firstPage}`,
+      },
+    });
+    if (signUpError) {
+      setError(authErrorMessage(signUpError));
       setLoading(false);
-    }, 800);
+    } else if (!data.session) {
+      // 이메일 인증이 켜져 있으면 메일의 링크를 눌러야 세션이 생긴다.
+      setMailSent(true);
+      setLoading(false);
+    }
   };
 
   return (
@@ -35,10 +58,15 @@ export default function SignupPage() {
             <div style={{ width: '36px', height: '36px', background: '#1D9E75', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Heart size={22} fill="#fff" color="#fff" /></div>
             <span style={{ fontSize: '24px', fontWeight: '900', color: '#1D9E75' }}>부분케어</span>
           </Link>
-          <h2 style={{ fontSize: '20px', fontWeight: 'bold' }}>{step === 1 ? '가입 유형 선택' : '회원정보 입력'}</h2>
+          <h2 style={{ fontSize: '20px', fontWeight: 'bold' }}>{mailSent ? '메일을 확인해 주세요' : step === 1 ? '가입 유형 선택' : '회원정보 입력'}</h2>
         </div>
 
-        {step === 1 ? (
+        {mailSent ? (
+          <div role="status" style={{ textAlign: 'center', color: '#555', fontSize: '15px', lineHeight: '1.7' }}>
+            <p style={{ margin: '0 0 24px' }}><strong>{formData.email.trim()}</strong>으로 인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 완료됩니다. 이미 가입한 이메일이라면 로그인해 주세요.</p>
+            <Link href="/login" style={{ color: '#1D9E75', fontWeight: 'bold', textDecoration: 'none' }}>로그인 화면으로</Link>
+          </div>
+        ) : step === 1 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <button onClick={() => { setRole('guardian'); setStep(2); }} style={{ padding: '24px', borderRadius: '20px', border: '2px solid #eee', background: '#fff', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '20px' }}>
               <div style={{ width: '56px', height: '56px', background: '#E1F5EE', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1D9E75' }}><ShieldCheck size={32} /></div>
@@ -53,9 +81,10 @@ export default function SignupPage() {
           </div>
         ) : (
           <form onSubmit={handleSignup} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <input type="text" required placeholder="성함" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #ddd' }} />
-            <input type="email" required placeholder="이메일" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #ddd' }} />
-            <input type="password" required placeholder="비밀번호" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #ddd' }} />
+            <input type="text" name="name" autoComplete="name" required placeholder="성함" aria-label="성함" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #ddd' }} />
+            <input type="email" name="email" autoComplete="email" required placeholder="이메일" aria-label="이메일" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #ddd' }} />
+            <input type="password" name="password" autoComplete="new-password" required minLength={8} placeholder="비밀번호 (8자 이상)" aria-label="비밀번호" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #ddd' }} />
+            {error && <p role="alert" style={{ margin: 0, padding: '12px 14px', borderRadius: '12px', background: '#fff1f0', color: '#cf1322', fontSize: '14px', lineHeight: '1.5' }}>{error}</p>}
             <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
               <button type="button" onClick={() => setStep(1)} style={{ flex: 1, padding: '16px', borderRadius: '14px', border: '1px solid #ddd', background: '#fff' }}>이전</button>
               <button type="submit" disabled={loading} style={{ flex: 2, padding: '16px', borderRadius: '14px', background: role === 'guardian' ? '#1D9E75' : '#378ADD', color: '#fff', fontWeight: '800' }}>{loading ? '처리 중' : '가입 완료'}</button>

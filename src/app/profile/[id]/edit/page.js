@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { toBirthDate, toSixDigits } from '@/lib/birthDate';
 import { ArrowLeft, Save } from 'lucide-react';
 
 export default function EditProfile() {
@@ -34,7 +35,7 @@ export default function EditProfile() {
           setFormData({
             name: data.name || '',
             relationship: data.relationship || '',
-            birth_date: data.birth_date || '',
+            birth_date: toSixDigits(data.birth_date),
             main_condition: data.main_condition || '',
           });
         }
@@ -51,8 +52,14 @@ export default function EditProfile() {
       router.push('/demo');
       return;
     }
+    // 비워 둘 수 있지만, 입력했다면 올바른 날짜여야 한다.
+    const birthDate = formData.birth_date ? toBirthDate(formData.birth_date) : null;
+    if (formData.birth_date && !birthDate) {
+      alert('생년월일 6자리를 확인해 주세요. 예: 550101');
+      return;
+    }
     setLoading(true);
-    const { error } = await supabase.from('care_profiles').update(formData).eq('id', profileId);
+    const { error } = await supabase.from('care_profiles').update({ ...formData, birth_date: birthDate }).eq('id', profileId);
     if (error) alert('오류: ' + error.message);
     else router.push('/dashboard');
     setLoading(false);

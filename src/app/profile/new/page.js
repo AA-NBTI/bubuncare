@@ -2,12 +2,15 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { toBirthDate } from '@/lib/birthDate';
+import { useAuth } from '@/lib/AuthProvider';
 import { ArrowLeft, Save, Sparkles } from 'lucide-react';
 
 export default function NewProfile() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isDemo = searchParams.get('demo') === 'true';
+  const { user } = useAuth();
   
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -33,8 +36,13 @@ export default function NewProfile() {
       router.push('/demo');
       return;
     }
+    const birthDate = toBirthDate(formData.birth_date);
+    if (!birthDate) {
+      alert('생년월일 6자리를 확인해 주세요. 예: 550101');
+      return;
+    }
     setLoading(true);
-    const { error } = await supabase.from('care_profiles').insert([{ ...formData, child_user_id: 'c3b8a1e2-0000-0000-0000-000000000000' }]);
+    const { error } = await supabase.from('care_profiles').insert([{ ...formData, birth_date: birthDate, child_user_id: user.id }]);
     if (error) alert('오류: ' + error.message);
     else router.push('/dashboard');
     setLoading(false);
