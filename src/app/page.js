@@ -1,47 +1,51 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Heart } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { ArrowRight, Heart, Search, Loader, Pill, X, Hospital, Database } from 'lucide-react';
+import { useAuth } from '@/lib/AuthProvider';
 
 export default function LandingPage() {
+  const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const isLoggedIn = !!useAuth().user;
+  
+  // 검색 관련 상태
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showResults, setShowResults] = useState(false);
+  const [selectedDrug, setSelectedDrug] = useState(null);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll);
-    
-    // [보안 및 상태 체크 최우선 실행]
-    const syncAuthState = async () => {
-      // 1. 브라우저 마크 체크 (대시보드에서 새긴 값)
-      const localStatus = localStorage.getItem('isLoggedIn') === 'true';
-      
-      // 2. 서버 세션 체크
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      // 둘 중 하나라도 참이면 로그인으로 간주
-      setIsLoggedIn(localStatus || !!session);
-    };
-
-    syncAuthState();
-
-    // 실시간 변화 감지 (로그아웃 등)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session) {
-        localStorage.setItem('isLoggedIn', 'true');
-        setIsLoggedIn(true);
-      } else if (event === 'SIGNED_OUT') {
-        localStorage.removeItem('isLoggedIn');
-        setIsLoggedIn(false);
-      }
-    });
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      subscription.unsubscribe();
-    };
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // 약물 검색 로직
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(async () => {
+      if (searchTerm.length >= 2) {
+        setIsSearching(true);
+        try {
+          const res = await fetch(`/api/drugs/search?itemName=${encodeURIComponent(searchTerm)}`);
+          const data = await res.json();
+          setSearchResults(data.items || []);
+          setShowResults(true);
+        } catch (err) {
+          console.error('Search failed:', err);
+        } finally {
+          setIsSearching(false);
+        }
+      } else {
+        setSearchResults([]);
+        setShowResults(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchTerm]);
 
   const navLinks = [
     { name: '서비스 소개', href: '#features' },
@@ -84,7 +88,7 @@ export default function LandingPage() {
       </nav>
 
       <section className="mobile-padding-x" style={{ 
-        paddingTop: '180px', paddingBottom: '120px', textAlign: 'center', 
+        paddingTop: '160px', paddingBottom: '120px', textAlign: 'center', 
         background: 'linear-gradient(180deg, #F0F9F6 0%, #FFFFFF 100%)',
         display: 'flex', flexDirection: 'column', alignItems: 'center'
       }}>
@@ -93,42 +97,151 @@ export default function LandingPage() {
         </div>
         
         <h1 className="fade-in" style={{ 
-          fontSize: 'clamp(32px, 8vw, 64px)', fontWeight: '900', lineHeight: '1.2', 
-          marginBottom: '28px', letterSpacing: '-1.5px', maxWidth: '900px' 
+          fontSize: 'clamp(28px, 6vw, 56px)', fontWeight: '900', lineHeight: '1.2', 
+          marginBottom: '24px', letterSpacing: '-1.5px', maxWidth: '900px' 
         }}>
           부모님 약·병원 정보를<br/>
-          <span style={{ color: '#1D9E75', position: 'relative' }}>
-            자녀가 직접 관리
-            <span style={{ position: 'absolute', bottom: '5px', left: 0, width: '100%', height: '8px', background: 'rgba(29, 158, 117, 0.1)', zIndex: -1 }}></span>
-          </span>하세요
+          <span style={{ color: '#1D9E75' }}>자녀가 직접 관리</span>하세요
         </h1>
 
         <p className="fade-in" style={{ 
-          fontSize: 'clamp(16px, 4vw, 20px)', color: '#555', maxWidth: '640px', 
-          margin: '0 auto 48px', lineHeight: '1.7', fontWeight: '500' 
+          fontSize: 'clamp(15px, 3vw, 18px)', color: '#666', maxWidth: '600px', 
+          margin: '0 auto 40px', lineHeight: '1.6', fontWeight: '500' 
         }}>
-          여러 병원, 복잡한 복약 일정 — 이제 한 곳에서 정리됩니다.<br className="desktop-only"/>
-          케어파트너가 현장에서 확인하고 자녀에게 정확한 리포트를 전달합니다.
+          관심 있는 의약품을 검색해 보고 스마트하게 관리하세요.
         </p>
 
-        <div className="mobile-stack fade-in" style={{ display: 'flex', gap: '16px', justifyContent: 'center', width: '100%' }}>
+        {/* [메인 검색창 구성 - 전용 페이지 리다이렉트 방식] */}
+        <form 
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (searchTerm.trim()) {
+              router.push(`/search?q=${encodeURIComponent(searchTerm)}`);
+            }
+          }}
+          className="fade-in" 
+          style={{ width: '100%', maxWidth: '600px', marginBottom: '64px', position: 'relative' }}
+        >
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: '#1D9E75' }}>
+                <Search size={22} />
+              </div>
+              <input 
+                type="text" 
+                placeholder="부모님이 드시는 약을 검색해 보세요" 
+                style={{ 
+                  width: '100%', padding: '20px 20px 20px 56px', borderRadius: '18px',
+                  border: '3px solid #1D9E75', fontSize: '18px', fontWeight: '700',
+                  boxShadow: '0 12px 30px rgba(29, 158, 117, 0.15)', outline: 'none',
+                  background: '#fff'
+                }}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <button 
+              type="submit"
+              style={{ 
+                background: '#1D9E75', color: '#fff', padding: '20px 32px', 
+                borderRadius: '18px', border: 'none', fontSize: '18px', fontWeight: '800',
+                cursor: 'pointer', boxShadow: '0 8px 20px rgba(29, 158, 117, 0.2)',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              검색
+            </button>
+          </div>
+          <div style={{ marginTop: '16px', display: 'flex', gap: '12px', justifyContent: 'center' }}>
+             {['타이레놀', '아스피린', '오메가3'].map(tag => (
+               <button 
+                 key={tag}
+                 type="button"
+                 onClick={() => router.push(`/search?q=${encodeURIComponent(tag)}`)}
+                 style={{ 
+                    background: '#f0f9f6', border: '1px solid #e1f5ee', color: '#1D9E75',
+                    padding: '6px 14px', borderRadius: '30px', fontSize: '13px', fontWeight: '700',
+                    cursor: 'pointer'
+                 }}
+               >
+                 #{tag}
+               </button>
+             ))}
+          </div>
+        </form>
+
+        <div className="mobile-stack fade-in" style={{ display: 'flex', gap: '16px', justifyContent: 'center', width: '100%', position: 'relative', zIndex: 1, marginBottom: '64px' }}>
+          <Link href="/hospitals/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 24px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', minWidth: '120px' }}>
+            <div style={{ width: '44px', height: '44px', background: '#f0f9f6', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Hospital size={22} color="#1D9E75" />
+            </div>
+            <div style={{ fontSize: '13px', fontWeight: '800', color: '#1a222d' }}>병원 찾기</div>
+          </Link>
+          <Link href="/pharmacies/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 24px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', minWidth: '120px' }}>
+            <div style={{ width: '44px', height: '44px', background: '#eff6ff', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Pill size={22} color="#3b82f6" />
+            </div>
+            <div style={{ fontSize: '13px', fontWeight: '800', color: '#1a222d' }}>약국 찾기</div>
+          </Link>
+          <Link href="/companies/search" style={{ textDecoration: 'none', background: '#fff', padding: '16px 24px', borderRadius: '24px', border: '1px solid #eef2f6', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', minWidth: '120px' }}>
+            <div style={{ width: '44px', height: '44px', background: '#fff7ed', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Database size={22} color="#f59e0b" />
+            </div>
+            <div style={{ fontSize: '13px', fontWeight: '800', color: '#1a222d' }}>제약사 조회</div>
+          </Link>
+        </div>
+
+        <div className="mobile-stack fade-in" style={{ display: 'flex', gap: '16px', justifyContent: 'center', width: '100%', position: 'relative', zIndex: 1 }}>
           <Link href={isLoggedIn ? "/dashboard" : "/signup"} className="mobile-full-width" style={{ 
-            background: '#1D9E75', color: '#fff', padding: '20px 40px', 
-            borderRadius: '16px', fontSize: '18px', fontWeight: '800', 
+            background: '#1D9E75', color: '#fff', padding: '18px 36px', 
+            borderRadius: '16px', fontSize: '17px', fontWeight: '800', 
             textDecoration: 'none', display: 'flex', alignItems: 'center', 
             gap: '10px', boxShadow: '0 8px 24px rgba(29, 158, 117, 0.25)' 
           }}>
             {isLoggedIn ? "대시보드 이동" : "지금 무료로 시작하기"} <ArrowRight size={20} />
           </Link>
           <Link href="/demo" className="mobile-full-width" style={{ 
-            background: '#fff', color: '#1a1a1a', padding: '20px 40px', 
-            borderRadius: '16px', fontSize: '18px', fontWeight: '800', 
+            background: '#fff', color: '#1a1a1a', padding: '18px 36px', 
+            borderRadius: '16px', fontSize: '17px', fontWeight: '800', 
             textDecoration: 'none', border: '1.5px solid #eee' 
           }}>데모 둘러보기</Link>
         </div>
       </section>
 
-      {/* 모바일 최적화를 위한 부가 설명 섹션 (간소화) */}
+      {selectedDrug && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: '#fff', width: '100%', maxWidth: '500px', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 25px 50px rgba(0,0,0,0.25)', animation: 'fadeIn 0.3s ease-out' }}>
+            <div style={{ padding: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #f1f5f9' }}>
+               <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                  <div style={{ width: '56px', height: '56px', background: '#f8fafc', borderRadius: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #eee' }}>
+                    {selectedDrug.itemImage ? <img src={selectedDrug.itemImage} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Pill size={28} color="#1D9E75" />}
+                  </div>
+                  <div>
+                    <h2 style={{ fontSize: '20px', fontWeight: '900', margin: 0 }}>{selectedDrug.itemName}</h2>
+                    <p style={{ fontSize: '14px', color: '#888', margin: '4px 0 0' }}>{selectedDrug.entpName}</p>
+                  </div>
+               </div>
+               <button onClick={() => setSelectedDrug(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ccc' }}><X size={24} /></button>
+            </div>
+            <div style={{ padding: '32px', maxHeight: '60vh', overflowY: 'auto' }}>
+               <h3 style={{ fontSize: '15px', fontWeight: '900', color: '#1D9E75', marginBottom: '12px' }}>🟢 효능 효과</h3>
+               <p style={{ fontSize: '15px', color: '#444', lineHeight: '1.7', marginBottom: '24px' }}>{selectedDrug.efcyQesitm || '정보가 없습니다.'}</p>
+               
+               <h3 style={{ fontSize: '15px', fontWeight: '900', color: '#378ADD', marginBottom: '12px' }}>🔵 용법 용량</h3>
+               <p style={{ fontSize: '15px', color: '#444', lineHeight: '1.7', marginBottom: '24px' }}>{selectedDrug.useMethodQesitm || '정보가 없습니다.'}</p>
+
+               <div style={{ background: '#fff0f0', padding: '20px', borderRadius: '16px', border: '1px solid #ffdede' }}>
+                 <div style={{ fontSize: '14px', fontWeight: '900', color: '#cf1322', marginBottom: '8px' }}>⚠️ 주의사항</div>
+                 <p style={{ fontSize: '13px', color: '#cf1322', lineHeight: '1.6', margin: 0 }}>{selectedDrug.atpnWarnQesitm || selectedDrug.atpnQesitm || '전문가와 상의하세요.'}</p>
+               </div>
+            </div>
+            <div style={{ padding: '24px', background: '#f8fafc', textAlign: 'center' }}>
+               <Link href="/signup" style={{ background: '#1D9E75', color: '#fff', padding: '14px 28px', borderRadius: '12px', textDecoration: 'none', fontWeight: '800', display: 'inline-block', fontSize: '14px' }}>부모님 약으로 등록하고 관리받기</Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       <section style={{ padding: '80px 20px', maxWidth: '1200px', margin: '0 auto' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
           {[
@@ -157,6 +270,7 @@ export default function LandingPage() {
         @media (max-width: 768px) {
           br { display: none; }
         }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
     </div>
   );

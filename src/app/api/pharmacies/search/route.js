@@ -1,0 +1,48 @@
+import { NextResponse } from 'next/server';
+import { fetchPublicData } from '@/lib/publicData';
+
+const HIRA_PHARM_URL = 'https://apis.data.go.kr/B551182/pharmacyInfoService/getParmacyBasisList';
+
+// 공공데이터 응답을 기다리는 시간(20초)보다 길어야 한다.
+export const maxDuration = 30;
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const keyword = searchParams.get('keyword')?.trim();
+
+  if (!keyword) {
+    return NextResponse.json({ items: [] });
+  }
+
+  try {
+    const params = { _type: 'json', numOfRows: '50' };
+
+    // 지능형 검색어 파싱
+    const keywords = keyword.split(/\s+/);
+    const dongPart = keywords.find(k => k.endsWith('동'));
+
+    if (dongPart) {
+      params.emdongNm = dongPart;
+      const namePart = keywords.filter(k => k !== dongPart).join(' ');
+      if (namePart) params.yadmNm = namePart;
+    } else {
+      params.yadmNm = keyword;
+    }
+
+    const items = await fetchPublicData(HIRA_PHARM_URL, params);
+
+    const normalizedItems = items.map(item => ({
+      name: item.yadmNm,
+      address: item.addr,
+      phone: item.telno,
+      id: item.ykiho,
+      lat: item.YPos,
+      lng: item.XPos
+    })).filter(item => item.name);
+
+    return NextResponse.json({ items: normalizedItems });
+  } catch (error) {
+    console.error('Pharmacy API Error:', error);
+    return NextResponse.json({ error: '약국 정보를 불러오는 중 오류가 발생했습니다.' }, { status: 502 });
+  }
+}

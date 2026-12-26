@@ -1,0 +1,458 @@
+{
+ "buckets": null,
+ "columns": [
+  {
+   "c": "id",
+   "default": "gen_random_uuid()",
+   "nullable": "NO",
+   "t": "care_profiles",
+   "type": "uuid"
+  },
+  {
+   "c": "child_user_id",
+   "default": null,
+   "nullable": "NO",
+   "t": "care_profiles",
+   "type": "uuid"
+  },
+  {
+   "c": "name",
+   "default": null,
+   "nullable": "NO",
+   "t": "care_profiles",
+   "type": "text"
+  },
+  {
+   "c": "birth_date",
+   "default": null,
+   "nullable": "YES",
+   "t": "care_profiles",
+   "type": "date"
+  },
+  {
+   "c": "address",
+   "default": null,
+   "nullable": "YES",
+   "t": "care_profiles",
+   "type": "text"
+  },
+  {
+   "c": "photo_url",
+   "default": null,
+   "nullable": "YES",
+   "t": "care_profiles",
+   "type": "text"
+  },
+  {
+   "c": "created_at",
+   "default": "now()",
+   "nullable": "YES",
+   "t": "care_profiles",
+   "type": "timestamp with time zone"
+  },
+  {
+   "c": "id",
+   "default": "extensions.uuid_generate_v4()",
+   "nullable": "NO",
+   "t": "guardian_profiles",
+   "type": "uuid"
+  },
+  {
+   "c": "user_id",
+   "default": null,
+   "nullable": "YES",
+   "t": "guardian_profiles",
+   "type": "uuid"
+  },
+  {
+   "c": "name",
+   "default": null,
+   "nullable": "YES",
+   "t": "guardian_profiles",
+   "type": "text"
+  },
+  {
+   "c": "phone",
+   "default": null,
+   "nullable": "YES",
+   "t": "guardian_profiles",
+   "type": "text"
+  },
+  {
+   "c": "emergency_contact",
+   "default": null,
+   "nullable": "YES",
+   "t": "guardian_profiles",
+   "type": "text"
+  },
+  {
+   "c": "relation_to_user",
+   "default": "'자녀'::text",
+   "nullable": "YES",
+   "t": "guardian_profiles",
+   "type": "text"
+  },
+  {
+   "c": "created_at",
+   "default": "now()",
+   "nullable": "YES",
+   "t": "guardian_profiles",
+   "type": "timestamp with time zone"
+  },
+  {
+   "c": "id",
+   "default": "gen_random_uuid()",
+   "nullable": "NO",
+   "t": "hospital_cards",
+   "type": "uuid"
+  },
+  {
+   "c": "profile_id",
+   "default": null,
+   "nullable": "NO",
+   "t": "hospital_cards",
+   "type": "uuid"
+  },
+  {
+   "c": "hospital_name",
+   "default": null,
+   "nullable": "NO",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "department",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "doctor_name",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "visit_cycle",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "next_appointment",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "date"
+  },
+  {
+   "c": "main_diagnosis",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "pre_visit_check",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "special_notes",
+   "default": null,
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "color_hex",
+   "default": "'#378ADD'::text",
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "text"
+  },
+  {
+   "c": "created_at",
+   "default": "now()",
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "timestamp with time zone"
+  },
+  {
+   "c": "visit_cost",
+   "default": "0",
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "integer"
+  },
+  {
+   "c": "last_visit_date",
+   "default": "CURRENT_DATE",
+   "nullable": "YES",
+   "t": "hospital_cards",
+   "type": "date"
+  },
+  {
+   "c": "id",
+   "default": "gen_random_uuid()",
+   "nullable": "NO",
+   "t": "medications",
+   "type": "uuid"
+  },
+  {
+   "c": "profile_id",
+   "default": null,
+   "nullable": "NO",
+   "t": "medications",
+   "type": "uuid"
+  },
+  {
+   "c": "hospital_id",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "uuid"
+  },
+  {
+   "c": "drug_name",
+   "default": null,
+   "nullable": "NO",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "dosage",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "morning",
+   "default": "false",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "boolean"
+  },
+  {
+   "c": "afternoon",
+   "default": "false",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "boolean"
+  },
+  {
+   "c": "evening",
+   "default": "false",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "boolean"
+  },
+  {
+   "c": "bedtime",
+   "default": "false",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "boolean"
+  },
+  {
+   "c": "timing_condition",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "symptom_tag",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "take_condition",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "caution_memo",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "photo_url",
+   "default": null,
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "created_at",
+   "default": "now()",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "timestamp with time zone"
+  },
+  {
+   "c": "cost",
+   "default": "0",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "integer"
+  },
+  {
+   "c": "purchase_type",
+   "default": "'hospital'::text",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "text"
+  },
+  {
+   "c": "purchase_date",
+   "default": "CURRENT_DATE",
+   "nullable": "YES",
+   "t": "medications",
+   "type": "date"
+  }
+ ],
+ "constraints": [
+  {
+   "def": "PRIMARY KEY (id)",
+   "name": "care_profiles_pkey",
+   "t": "care_profiles"
+  },
+  {
+   "def": "PRIMARY KEY (id)",
+   "name": "guardian_profiles_pkey",
+   "t": "guardian_profiles"
+  },
+  {
+   "def": "UNIQUE (user_id)",
+   "name": "guardian_profiles_user_id_key",
+   "t": "guardian_profiles"
+  },
+  {
+   "def": "PRIMARY KEY (id)",
+   "name": "hospital_cards_pkey",
+   "t": "hospital_cards"
+  },
+  {
+   "def": "FOREIGN KEY (profile_id) REFERENCES care_profiles(id)",
+   "name": "hospital_cards_profile_id_fkey",
+   "t": "hospital_cards"
+  },
+  {
+   "def": "FOREIGN KEY (hospital_id) REFERENCES hospital_cards(id) ON DELETE SET NULL",
+   "name": "medications_hospital_id_fkey",
+   "t": "medications"
+  },
+  {
+   "def": "PRIMARY KEY (id)",
+   "name": "medications_pkey",
+   "t": "medications"
+  },
+  {
+   "def": "FOREIGN KEY (profile_id) REFERENCES care_profiles(id)",
+   "name": "medications_profile_id_fkey",
+   "t": "medications"
+  }
+ ],
+ "counts": {
+  "auth_users": 0,
+  "care_profiles": 2,
+  "care_profiles_without_real_owner": 2,
+  "guardian_dup_user_ids": 0,
+  "guardian_profiles": 0,
+  "hospital_cards": 1,
+  "medications": 4,
+  "meds_linked_to_other_profile_hospital": 0
+ },
+ "functions": [
+  {
+   "name": "rls_auto_enable",
+   "secdef": true
+  }
+ ],
+ "grants": null,
+ "indexes": [
+  "CREATE UNIQUE INDEX guardian_profiles_pkey ON public.guardian_profiles USING btree (id)",
+  "CREATE UNIQUE INDEX guardian_profiles_user_id_key ON public.guardian_profiles USING btree (user_id)",
+  "CREATE UNIQUE INDEX medications_pkey ON public.medications USING btree (id)",
+  "CREATE UNIQUE INDEX hospital_cards_pkey ON public.hospital_cards USING btree (id)",
+  "CREATE UNIQUE INDEX care_profiles_pkey ON public.care_profiles USING btree (id)"
+ ],
+ "policies": [
+  {
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "policyname": "profile_owner",
+   "qual": "(profile_id IN ( SELECT care_profiles.id\n   FROM care_profiles\n  WHERE (care_profiles.child_user_id = auth.uid())))",
+   "roles": [
+    "public"
+   ],
+   "schemaname": "public",
+   "tablename": "medications",
+   "with_check": null
+  },
+  {
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "policyname": "profile_owner",
+   "qual": "(profile_id IN ( SELECT care_profiles.id\n   FROM care_profiles\n  WHERE (care_profiles.child_user_id = auth.uid())))",
+   "roles": [
+    "public"
+   ],
+   "schemaname": "public",
+   "tablename": "hospital_cards",
+   "with_check": null
+  },
+  {
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "policyname": "owner_only",
+   "qual": "(child_user_id = auth.uid())",
+   "roles": [
+    "public"
+   ],
+   "schemaname": "public",
+   "tablename": "care_profiles",
+   "with_check": null
+  }
+ ],
+ "tables": [
+  {
+   "force": false,
+   "kind": "r",
+   "rls": false,
+   "table": "care_profiles"
+  },
+  {
+   "force": false,
+   "kind": "r",
+   "rls": false,
+   "table": "guardian_profiles"
+  },
+  {
+   "force": false,
+   "kind": "r",
+   "rls": false,
+   "table": "hospital_cards"
+  },
+  {
+   "force": false,
+   "kind": "r",
+   "rls": false,
+   "table": "medications"
+  }
+ ],
+ "triggers": null
+}

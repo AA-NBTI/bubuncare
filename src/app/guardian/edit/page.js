@@ -2,12 +2,14 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthProvider';
 import { ArrowLeft, Save } from 'lucide-react';
 
 export default function EditGuardian() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isDemo = searchParams.get('demo') === 'true';
+  const userId = useAuth().user?.id;
   
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
@@ -17,6 +19,7 @@ export default function EditGuardian() {
   });
 
   useEffect(() => {
+    if (!isDemo && !userId) return;
     async function fetchGuardian() {
       if (isDemo) {
         // [데모용 데이터 주입]
@@ -26,13 +29,13 @@ export default function EditGuardian() {
           relation_to_user: '자녀',
         });
       } else {
-        const { data } = await supabase.from('guardian_profiles').select('*').limit(1).maybeSingle();
+        const { data } = await supabase.from('guardian_profiles').select('*').eq('user_id', userId).maybeSingle();
         if (data) setFormData(data);
       }
       setLoading(false);
     }
     fetchGuardian();
-  }, [isDemo]);
+  }, [isDemo, userId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -42,7 +45,7 @@ export default function EditGuardian() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.from('guardian_profiles').upsert([formData], { onConflict: 'user_id' });
+    const { error } = await supabase.from('guardian_profiles').upsert([{ ...formData, user_id: userId }], { onConflict: 'user_id' });
     if (error) alert('오류: ' + error.message);
     else router.push('/dashboard');
     setLoading(false);

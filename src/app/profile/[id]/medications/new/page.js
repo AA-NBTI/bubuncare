@@ -129,6 +129,47 @@ export default function NewMedication() {
     purchase_date: new Date().toISOString().split('T')[0]
   });
 
+  // 검색 관련 상태
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showResults, setShowResults] = useState(false);
+
+  // 약물 검색 로직
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(async () => {
+      if (searchTerm.length >= 2) {
+        setIsSearching(true);
+        try {
+          const res = await fetch(`/api/drugs/search?itemName=${encodeURIComponent(searchTerm)}`);
+          const data = await res.json();
+          setSearchResults(data.items || []);
+          setShowResults(true);
+        } catch (err) {
+          console.error('Search failed:', err);
+        } finally {
+          setIsSearching(false);
+        }
+      } else {
+        setSearchResults([]);
+        setShowResults(false);
+      }
+    }, 500); // 500ms 디바운스
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchTerm]);
+
+  const selectDrug = (drug) => {
+    setFormData(prev => ({
+      ...prev,
+      drug_name: drug.itemName,
+      caution_memo: drug.efcyQesitm?.substring(0, 100) || '',
+      dosage: drug.useMethodQesitm?.split('.')[0] || ''
+    }));
+    setShowResults(false);
+    setSearchTerm(drug.itemName);
+  };
+
   // OCR 실행
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -170,9 +211,18 @@ export default function NewMedication() {
   };
 
   // 분석 결과 적용 로직 (재사용 가능하게 분리)
-    if (!parsed.drug_name) {
-       console.log('Name not found in OCR, keeping previous or empty');
+  const applyParsedResults = (text) => {
+    const parsed = parseMedicationText(text);
+    
+    // 기존 입력값이 있으면 유지하되, 파싱된 값이 있으면 덮어씀
+    const updates = {};
+    if (parsed.drug_name) {
+      updates.drug_name = parsed.drug_name;
+      setSearchTerm(parsed.drug_name); // 검색어 창도 업데이트
     }
+    if (parsed.dosage) updates.dosage = parsed.dosage;
+    if (parsed.caution_memo) updates.caution_memo = parsed.caution_memo;
+    if (parsed.symptom_tag) updates.symptom_tag = parsed.symptom_tag;
 
     setFormData(prev => ({
       ...prev,
@@ -183,11 +233,11 @@ export default function NewMedication() {
       bedtime: parsed.bedtime,
     }));
 
-    // 살짝 알림 표시
+    // 알림 표시
     if (!parsed.drug_name) {
-      alert("약 이름을 찾지 못했습니다. 수동으로 입력해 주세요.");
+      alert("약 이름을 찾지 못했습니다. 수동으로 입력하거나 검색해 주세요.");
     } else {
-      alert(`복약 정보 분석 완료: ${parsed.drug_name}`);
+      console.log(`복약 정보 분석 완료: ${parsed.drug_name}`);
     }
   };
 
@@ -388,15 +438,72 @@ export default function NewMedication() {
       {/* 등록 폼 */}
       <div style={{ background: '#fff', border: '1px solid #e1e8ef', borderRadius: '20px', padding: '40px' }}>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+          
+          {/* 약 검색창 (가장 먼저 보이도록 배치) */}
+          <div style={{ position: 'relative' }}>
+            <label style={labelStyle}>복용 중인 약 검색 *</label>
+            <div style={{ position: 'relative' }}>
+              <input 
+                type="text" 
+                required 
+                placeholder="어떤 약을 드시나요? (예: 타이레놀, 아스피린)" 
+                style={{ ...inputStyle, border: '2px solid #378ADD', paddingRight: '40px' }} 
+                value={searchTerm} 
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setFormData({...formData, drug_name: e.target.value});
+                }} 
+              />
+              {isSearching && (
+                 <div style={{ position: 'absolute', right: '12px', top: '14px', animation: 'spin 1s linear infinite' }}>
+                    <Loader size={18} color="#378ADD" />
+                 </div>
+              )}
+            </div>
+
+            {showResults && searchResults.length > 0 && (
+              <div style={{ 
+                position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 999,
+                background: '#fff', border: '1px solid #378ADD', borderRadius: '12px',
+                marginTop: '8px', boxShadow: '0 10px 40px rgba(0,0,0,0.15)', overflow: 'hidden'
+              }}>
+                {searchResults.map((drug, index) => (
+                  <div 
+                    key={index} 
+                    onClick={() => selectDrug(drug)}
+                    style={{ 
+                      padding: '14px 18px', borderBottom: '1px solid #f1f5f9', cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', gap: '14px', transition: 'background 0.2s'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = '#f0f7ff'}
+                    onMouseLeave={e => e.currentTarget.style.background = '#fff'}
+                  >
+                    {drug.itemImage ? (
+                      <img src={drug.itemImage} alt="약물" style={{ width: '45px', height: '45px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #eee' }} />
+                    ) : (
+                      <div style={{ width: '45px', height: '45px', background: '#f1f5f9', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Pill size={24} color="#378ADD" />
+                      </div>
+                    )}
+                    <div>
+                      <div style={{ fontSize: '15px', fontWeight: '800', color: '#1a222d' }}>{drug.itemName}</div>
+                      <div style={{ fontSize: '12px', color: '#64748b' }}>{drug.entpName}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
             <div>
-              <label style={labelStyle}>약 이름 *</label>
-              <input type="text" required placeholder="품명 입력" style={inputStyle} value={formData.drug_name} onChange={(e) => setFormData({ ...formData, drug_name: e.target.value })} />
-            </div>
-            <div>
               <label style={labelStyle}>구매일 *</label>
               <input type="date" style={inputStyle} value={formData.purchase_date} onChange={(e) => setFormData({ ...formData, purchase_date: e.target.value })} />
+            </div>
+            <div>
+              <label style={labelStyle}>용량</label>
+              <input type="text" placeholder="예: 500mg, 1정" style={inputStyle} value={formData.dosage} onChange={(e) => setFormData({ ...formData, dosage: e.target.value })} />
             </div>
           </div>
 
