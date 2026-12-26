@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Pill, Save, Trash2, Hospital, Clock, Tag, FileText, AlertCircle, Sparkles, Activity, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Pill, Save, Trash2, Hospital, Clock, Tag, FileText, AlertCircle, Sparkles, Activity, AlertTriangle, ChevronRight } from 'lucide-react';
 
 export default function MedicationDetail() {
   const router = useRouter();
