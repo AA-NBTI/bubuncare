@@ -4,7 +4,7 @@ import { fetchPublicData } from '@/lib/publicData';
 // 식품의약품안전처_의약품 등 업체허가현황
 const COMPANY_API_URL = 'https://apis.data.go.kr/1471000/DrugEtcBsshBspmStusService01/getDrugBsshListInq01';
 
-// 공공데이터 응답을 기다리는 시간(20초)보다 길어야 한다.
+// 공공데이터 응답을 기다리는 시간(25초)보다 길어야 한다.
 export const maxDuration = 30;
 
 export async function GET(request) {

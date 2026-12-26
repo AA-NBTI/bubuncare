@@ -20,7 +20,7 @@ function toHours(info) {
   });
 }
 
-// 공공데이터 응답을 기다리는 시간(20초)보다 길어야 한다.
+// 공공데이터 응답을 기다리는 시간(25초)보다 길어야 한다.
 export const maxDuration = 30;
 
 export async function GET(request) {
