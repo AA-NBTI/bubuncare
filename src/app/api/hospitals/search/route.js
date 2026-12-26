@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchPublicData } from '@/lib/publicData';
+import { fetchPublicDataDaily } from '@/lib/publicData';
 
 const HIRA_HOSP_URL = 'https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList';
 
@@ -8,7 +8,7 @@ export const maxDuration = 30;
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
-  const keyword = searchParams.get('keyword');
+  const keyword = searchParams.get('keyword')?.trim();
 
   if (!keyword) {
     return NextResponse.json({ items: [] });
@@ -18,7 +18,7 @@ export async function GET(request) {
     const params = { _type: 'json', numOfRows: '50' };
 
     // 지능형 검색어 파싱 (예: "하단동 병원")
-    const keywords = keyword.trim().split(/\s+/);
+    const keywords = keyword.split(/\s+/);
     const dongPart = keywords.find(k => k.endsWith('동'));
     
     if (dongPart) {
@@ -29,7 +29,7 @@ export async function GET(request) {
       params.yadmNm = keyword;
     }
 
-    const items = await fetchPublicData(HIRA_HOSP_URL, params);
+    const items = await fetchPublicDataDaily(HIRA_HOSP_URL, params);
 
     const normalizedItems = items.map(item => ({
       name: item.yadmNm,

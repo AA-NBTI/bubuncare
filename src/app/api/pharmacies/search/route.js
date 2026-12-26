@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchPublicData } from '@/lib/publicData';
+import { fetchPublicDataDaily } from '@/lib/publicData';
 
 const HIRA_PHARM_URL = 'https://apis.data.go.kr/B551182/pharmacyInfoService/getParmacyBasisList';
 
@@ -29,7 +29,7 @@ export async function GET(request) {
       params.yadmNm = keyword;
     }
 
-    const items = await fetchPublicData(HIRA_PHARM_URL, params);
+    const items = await fetchPublicDataDaily(HIRA_PHARM_URL, params);
 
     const normalizedItems = items.map(item => ({
       name: item.yadmNm,
