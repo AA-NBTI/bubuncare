@@ -1,5 +1,3 @@
-import { unstable_cache } from 'next/cache';
-
 async function request(url, signal) {
   const response = await fetch(url, { signal });
   const data = await response.json().catch(() => null);
@@ -31,6 +29,9 @@ export async function fetchPublicData(baseUrl, params) {
   return [].concat(items?.item ?? items ?? []).filter(Boolean);
 }
 
-// 성공한 결과를 하루 동안 저장해, 공공데이터 서버가 느려도 같은 검색은 바로 보여 준다.
-// 오류는 저장되지 않는다. 하루가 지나면 저장된 결과를 먼저 보여 주고 뒤에서 새로 받는다.
-export const fetchPublicDataDaily = unstable_cache(fetchPublicData, ['public-data'], { revalidate: 60 * 60 * 24 });
+// 검색 결과를 Vercel CDN에 하루 동안 저장하게 하는 응답 헤더. 찾은 결과가 있을 때만 붙인다.
+// 그 뒤 7일까지는 저장된 결과를 먼저 보여 주고 뒤에서 새로 받으며, 새로 받지 못하면 저장된 결과를 계속 쓴다.
+// (unstable_cache는 Vercel에 배포했을 때 결과가 저장되지 않아 쓰지 않는다.)
+export const DAILY_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800'
+};
