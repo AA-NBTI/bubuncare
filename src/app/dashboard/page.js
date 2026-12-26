@@ -85,7 +85,7 @@ export default function DashboardHome() {
           <UserPlus size={40} color="#1D9E75" />
         </div>
         <h2 style={{ fontSize: '24px', fontWeight: '800', marginBottom: '16px' }}>첫 이용자 등록</h2>
-        <p style={{ color: '#666', lineHeight: '1.6', maxWidth: '400px', margin: '0 auto 40px' }}>의료 정보의 자산화를 시작해 보세요. 병원과 약물을 등록하면 데모에서 보신 스마트 통계를 즉시 제공합니다.</p>
+        <p style={{ color: '#666', lineHeight: '1.6', maxWidth: '400px', margin: '0 auto 40px' }}>부모님을 등록하면 약과 병원, 지출 기록을 이곳에서 함께 볼 수 있습니다.</p>
         <Link href="/profile/new" style={{ display: 'inline-flex', padding: '16px 48px', background: '#1D9E75', color: '#fff', borderRadius: '16px', fontWeight: '800', textDecoration: 'none', fontSize: '18px', marginBottom: '8px' }}>등록하기</Link>
       </div>
 
@@ -132,7 +132,7 @@ export default function DashboardHome() {
       {/* 2. 통계 요약 카드 (데모 UI 이식) */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
         <div style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #e2e8f0', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
-          <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px', fontWeight: '700' }}>실부담 지출액</div>
+          <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px', fontWeight: '700' }}>기록한 지출액</div>
           <div style={{ fontSize: '24px', fontWeight: '900', color: '#1a1a1a' }}>{(totalCost() / 10000).toFixed(1)}<span style={{ fontSize: '16px', fontWeight: '700', marginLeft: '2px' }}>만</span></div>
         </div>
         <div style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #1D9E75', textAlign: 'center', boxShadow: '0 4px 12px rgba(29, 158, 117, 0.08)' }}>
@@ -141,17 +141,17 @@ export default function DashboardHome() {
         </div>
       </div>
 
-      {/* 3. 스마트 케어 종합 리포트 (데이터 기반 생성) */}
+      {/* 3. 등록한 기록 요약 */}
       <div style={{ background: 'linear-gradient(135deg, #1D9E75 0%, #085041 100%)', padding: '24px', borderRadius: '24px', color: '#fff', position: 'relative', overflow: 'hidden', boxShadow: '0 10px 20px rgba(29, 158, 117, 0.2)' }}>
         <ShieldCheck size={80} style={{ position: 'absolute', bottom: '-20px', right: '-10px', opacity: 0.1 }} />
-        <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Sparkles size={20}/> 지능형 통합 리포트</h3>
+        <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Sparkles size={20}/> 기록 요약</h3>
         <p style={{ fontSize: '14px', lineHeight: '1.6', opacity: 0.9, margin: 0 }}>
           {hospitals.length > 0 ? (
-            `${profile.name}님은 현재 ${hospitals.length}개의 전문 의료기관과 연결되어 있습니다. ${medications.length}종의 약물 데이터를 통합 분석하여 복약 위험도를 상시 모니터링 중입니다.`
+            `${profile.name}님의 병원 ${hospitals.length}곳과 약 ${medications.length}개가 등록되어 있습니다.`
           ) : medications.length > 0 ? (
-            `${profile.name}님의 ${medications.length}종 약물 정보가 등록되었습니다. 정확한 분석을 위해 처방받으신 병원 정보를 추가로 등록해 주시면 의료기관별 정밀 진단 리포트를 생성해 드립니다.`
+            `${profile.name}님의 약 ${medications.length}개가 등록되어 있습니다. 다녀온 병원도 등록하면 병원별로 약을 볼 수 있습니다.`
           ) : (
-            "아직 등록된 의료 정보가 없습니다. 병원 방문 기록이나 처방전을 등록하시면 이곳에서 AI 기반의 모바일 최적화 분석을 시작합니다."
+            "아직 등록된 기록이 없습니다. 드시는 약이나 다녀온 병원을 등록해 주세요."
           )}
         </p>
       </div>
@@ -224,13 +224,9 @@ export default function DashboardHome() {
                         <span style={{ fontSize: '12px', fontWeight: '800', color: '#64748b' }}>최근 진료</span>
                         <span style={{ fontSize: '13px', fontWeight: '900' }}>{h.diagnosis || '정기검진'}</span>
                       </div>
-                      <div style={{ height: '6px', background: '#eee', borderRadius: '3px', overflow: 'hidden', display: 'flex', marginBottom: '4px' }}>
-                         <div style={{ width: '70%', background: '#378ADD' }}></div>
-                         <div style={{ width: '30%', background: '#1D9E75' }}></div>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#94a3b8', fontWeight: '700' }}>
-                        <span>공단지원비 포함</span>
-                        <span style={{ color: '#1D9E75' }}>실부담 {Number(h.visit_cost || 0).toLocaleString()}원</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#64748b', fontWeight: '700' }}>
+                        <span>기록한 진료비</span>
+                        <span style={{ color: '#1D9E75' }}>{Number(h.visit_cost || 0).toLocaleString()}원</span>
                       </div>
                     </div>
                     {hMeds.length > 0 && (

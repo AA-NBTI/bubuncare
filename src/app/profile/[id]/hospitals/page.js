@@ -60,7 +60,7 @@ export default function HospitalList() {
           <div style={{ padding: '80px 24px', textAlign: 'center', background: '#fff', borderRadius: '24px', border: '1px dashed #cbd5e1' }}>
             <Hospital size={48} color="#94a3b8" style={{ marginBottom: '16px' }} />
             <div style={{ fontSize: '17px', fontWeight: '800', color: '#1a222d', marginBottom: '8px' }}>병원을 등록해 주세요</div>
-            <p style={{ fontSize: '14px', color: '#64748b', lineHeight: '1.6' }}>병원과 약물을 연결하면 스마트한 중복 검사와<br/>지출 분석이 시작됩니다.</p>
+            <p style={{ fontSize: '14px', color: '#64748b', lineHeight: '1.6' }}>병원과 진료비를 등록하면<br/>이곳과 지출 기록에서 볼 수 있습니다.</p>
           </div>
         ) : (
           hospitals.map(h => {

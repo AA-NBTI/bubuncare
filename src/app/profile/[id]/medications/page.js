@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { findDuplicateMeds } from '@/lib/duplicateMeds';
 import { ArrowLeft, Trash2, Pill, Plus, Hospital, AlertTriangle, CheckCircle2, Activity, Clock } from 'lucide-react';
 import Link from 'next/link';
 
@@ -11,7 +12,7 @@ export default function MedicationList() {
   const [loading, setLoading] = useState(true);
   const [medications, setMedications] = useState([]);
   const [hospitals, setHospitals] = useState([]);
-  const [conflicts, setConflicts] = useState([]);
+  const duplicates = findDuplicateMeds(medications);
 
   // 검색 관련 상태
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,22 +27,6 @@ export default function MedicationList() {
     
     setMedications(meds || []);
     setHospitals(hosps || []);
-    
-    // [지능형 중복 감지 로직] 실제 데이터들 중 성분/이름이 겹치는 항목 추출
-    if (meds && meds.length > 1) {
-      const detected = [];
-      const seenNames = new Set();
-      meds.forEach(m => {
-        // 실제 데이터의 이름이나 메모에서 키워드 검색 (예: '아스피린', '혈전' 등)
-        const name = m.drug_name.toLowerCase();
-        if (seenNames.has(name) || name.includes('아스피린') || name.includes('혈전') || name.includes('메트포르민')) {
-           detected.push(m.id);
-        }
-        seenNames.add(name);
-      });
-      setConflicts(detected);
-    }
-    
     setLoading(false);
   };
 
@@ -89,7 +74,7 @@ export default function MedicationList() {
     if (!error) fetchData();
   };
 
-  if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>부모님 복약 데이터 분석 중...</div>;
+  if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>복약 정보를 불러오는 중...</div>;
 
   // 병원별로 약물 그룹화
   const groupedMeds = Array.from(new Set(medications.map(m => m.hospital_name || '자가등록'))).map(hName => ({
@@ -157,17 +142,22 @@ export default function MedicationList() {
       </div>
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
-      {/* 1. 실제 데이터 기반 중복 위험 알림 (데모 UI 이식) */}
-      {conflicts.length > 0 && (
-        <div style={{ padding: '20px', background: '#fff1f0', border: '1.5px solid #ffccc7', borderRadius: '20px', marginBottom: '24px', display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+      {/* 1. 같은 이름의 약이 두 번 이상 등록된 경우 알림 */}
+      {duplicates.length > 0 && (
+        <div role="alert" style={{ padding: '20px', background: '#fff1f0', border: '1.5px solid #ffccc7', borderRadius: '20px', marginBottom: '24px', display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
           <AlertTriangle size={24} color="#ff4d4f" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <div style={{ fontSize: '15px', color: '#cf1322', fontWeight: '900', marginBottom: '6px' }}>중복 처방 위험 감지</div>
-            <p style={{ fontSize: '13px', color: '#cf1322', fontWeight: '700', lineHeight: '1.6', margin: 0 }}>
-              서로 다른 병원에서 처방받은 약물 중 동일 성분이 {conflicts.length}개 발견되었습니다. 중복 복용은 신장에 부담을 줄 수 있으니 상담이 필요합니다.
+            <div style={{ fontSize: '15px', color: '#cf1322', fontWeight: '900', marginBottom: '6px' }}>같은 이름의 약이 두 번 이상 등록되어 있습니다</div>
+            <p style={{ fontSize: '14px', color: '#cf1322', lineHeight: '1.6', margin: 0 }}>
+              아래에 빨간색으로 표시했습니다. 다시 구입한 기록일 수도 있으니, 겹쳐 드시고 있는지 의사나 약사와 확인해 주세요.
             </p>
           </div>
         </div>
+      )}
+      {medications.length > 1 && (
+        <p style={{ fontSize: '13px', color: '#64748b', lineHeight: '1.6', margin: '0 0 16px' }}>
+          약 이름이 같은지만 확인합니다. 이름이 달라도 성분이 겹칠 수 있으니 의사나 약사와 확인해 주세요.
+        </p>
       )}
 
       {/* 2. 병원별 계층 구조 리스트 */}
@@ -176,7 +166,7 @@ export default function MedicationList() {
           <div style={{ padding: '80px 24px', textAlign: 'center', background: '#fff', borderRadius: '24px', border: '1px dashed #cbd5e1' }}>
             <Pill size={48} color="#94a3b8" style={{ marginBottom: '16px' }} />
             <div style={{ fontSize: '17px', fontWeight: '800', color: '#1a222d', marginBottom: '8px' }}>복약 정보를 등록해 주세요</div>
-            <p style={{ fontSize: '14px', color: '#64748b', lineHeight: '1.6' }}>병원에서 받은 봉투나 약 이름을 입력하면<br/>지능형 분석 리포트를 제공합니다.</p>
+            <p style={{ fontSize: '14px', color: '#64748b', lineHeight: '1.6' }}>약 이름과 복용 시간을 등록하면<br/>이곳에서 한눈에 볼 수 있습니다.</p>
           </div>
         ) : (
           groupedMeds.map((group, i) => (
@@ -187,7 +177,7 @@ export default function MedicationList() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {group.meds.map(med => {
-                  const isConflict = conflicts.includes(med.id);
+                  const isConflict = duplicates.includes(med);
                   return (
                     <div 
                       key={med.id} 
