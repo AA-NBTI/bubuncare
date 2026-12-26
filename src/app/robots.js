@@ -3,7 +3,7 @@ export default function robots() {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/api/', '/dashboard', '/profile/', '/guardian/', '/medications/', '/reset-password'],
+      disallow: ['/api/', '/dashboard', '/profile/', '/guardian/', '/medications/', '/reset-password', '/account'],
     },
     sitemap: 'https://bubuncare.com/sitemap.xml',
   };

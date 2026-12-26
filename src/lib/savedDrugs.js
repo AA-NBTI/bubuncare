@@ -33,6 +33,16 @@ export function useSavedDrugs() {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
 }
 
+// 탈퇴할 때 이 브라우저에 남은 목록을 지운다.
+export function clearSavedDrugs() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 // 저장에 성공하면 true. 사생활 보호 모드 등에서는 저장이 막힐 수 있다.
 export function toggleSavedDrug({ itemName, entpName, reportNo }) {
   const list = read();

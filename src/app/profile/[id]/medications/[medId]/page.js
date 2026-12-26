@@ -35,12 +35,11 @@ export default function MedicationDetail() {
       // 2. 추가 정보 로드 (식약처 API)
       if (med.drug_name) {
         try {
-          const res = await fetch(`/api/drugs/search?itemName=${encodeURIComponent(med.drug_name.split(' ')[0])}`);
+          const res = await fetch(`/api/drugs/search?itemName=${encodeURIComponent(med.drug_name)}`);
           const data = await res.json();
-          // 가장 유사한 결과 선택
-          if (data.items?.length > 0) {
-            setDrugMetadata(data.items[0]);
-          }
+          // 이름이 정확히 같은 약만 보여 준다. 비슷한 약의 설명을 이 약의 것처럼 보여 주지 않는다.
+          const match = data.items?.find((item) => item.itemName === med.drug_name);
+          if (match) setDrugMetadata(match);
         } catch (err) {
           console.error('Drug metadata fetch failed:', err);
         }
@@ -65,7 +64,7 @@ export default function MedicationDetail() {
     const submissionData = {
       ...formData,
       cost: formData.cost === '' ? null : parseInt(formData.cost, 10),
-      hospital_id: formData.hospital_id === '' ? null : formData.hospital_id
+      hospital_id: formData.hospital_id || null
     };
 
     if (formData.purchase_type !== 'hospital') {
@@ -275,7 +274,7 @@ export default function MedicationDetail() {
               <AlertCircle size={14} /> 스캔 인식 기록
             </div>
             <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0, lineHeight: '1.5' }}>
-              최초 스캔 시 인식된 텍스트 데이터가 메모 하단에 포함되어 있습니다.
+              예전에 사진에서 읽은 글자가 메모에 남아 있습니다. 필요 없으면 메모에서 지우고 저장해 주세요.
             </p>
           </div>
         )}

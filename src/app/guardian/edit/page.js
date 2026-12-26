@@ -94,6 +94,7 @@ export default function EditGuardian() {
               >
                 <option value="자녀">자녀</option>
                 <option value="배우자">배우자</option>
+                <option value="사회복지사">사회복지사</option>
                 <option value="기타">기타</option>
               </select>
             </div>

@@ -2,13 +2,16 @@
 import { useState, useEffect } from 'react';
 import { Pill, Hospital, Calendar, Bell, ChevronDown, ChevronUp, TrendingUp, Wallet, Activity, Clock, CheckCircle2, Heart, BarChart3, PieChart, ArrowLeft, MapPin, ReceiptText, ShieldAlert, AlertTriangle, Coins, Zap, ArrowDownCircle, Target, Sparkles, FileText, Database, ShieldCheck, Settings, UserPlus, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthProvider';
 
 export default function DashboardHome() {
   const router = useRouter();
   const userId = useAuth().user?.id;
+  const pickedId = useSearchParams().get('profile');
+  const [profiles, setProfiles] = useState([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [hospitals, setHospitals] = useState([]);
@@ -21,32 +24,38 @@ export default function DashboardHome() {
     const fetchDashboard = async () => {
       setLoading(true);
       
-      // 1. 내가 등록한 프로필 중 가장 최근 것
-      const { data: profileData, error: profileError } = await supabase
+      // 1. 내가 등록한 분들. 고른 분이 없으면 가장 최근에 등록한 분을 보여 준다.
+      const { data: profileList, error: profileError } = await supabase
         .from('care_profiles')
         .select('*')
         .eq('child_user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order('created_at', { ascending: false });
       
       if (profileError) {
         console.error('Profile fetch error:', profileError);
+        setFailed(true);
+        setLoading(false);
+        return;
       }
 
+      setProfiles(profileList);
+      const profileData = profileList.find((p) => p.id === pickedId) || profileList[0];
+      setProfile(profileData || null);
+      setSelectedTime(null);
+
       if (profileData) {
-        setProfile(profileData);
-        
         // 2. 병원 및 약물 데이터 병렬 로드
         const [hospRes, medRes] = await Promise.all([
           supabase.from('hospital_cards').select('*').eq('profile_id', profileData.id),
           supabase.from('medications').select('*, hospital_cards(hospital_name)').eq('profile_id', profileData.id)
         ]);
         
+        setFailed(Boolean(hospRes.error || medRes.error));
+
         // 데이터 가공: join된 병원 이름을 평탄화(flatten)
         const processedMeds = (medRes.data || []).map(m => ({
           ...m,
-          hospital_name: m.hospital_cards?.hospital_name || '자가 등록'
+          hospital_name: m.hospital_cards?.hospital_name || '병원 연결 없음'
         }));
 
         setHospitals(hospRes.data || []);
@@ -60,7 +69,7 @@ export default function DashboardHome() {
     };
 
     fetchDashboard();
-  }, [userId]);
+  }, [userId, pickedId]);
 
   // --- 실제 데이터 기반 통계 계산 ---
   const totalCost = () => {
@@ -78,6 +87,8 @@ export default function DashboardHome() {
 
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{profile?.name || '부모님'} 데이터 분석 중...</div>;
   
+  if (failed) return <p role="alert">기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
+
   if (!profile) return (
     <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ padding: '40px', background: '#fff', borderRadius: '32px', border: '1px solid #e1e8ef', textAlign: 'center' }}>
@@ -118,13 +129,23 @@ export default function DashboardHome() {
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       
+      {profiles.length > 1 && (
+        <nav aria-label="보고 있는 분 선택" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+          {profiles.map((p) => (
+            <Link key={p.id} href={`/dashboard?profile=${p.id}`} aria-current={p.id === profile.id ? 'true' : undefined} style={{ padding: '8px 16px', borderRadius: '999px', border: '1px solid #1D9E75', background: p.id === profile.id ? '#1D9E75' : '#fff', color: p.id === profile.id ? '#fff' : '#1D9E75', fontWeight: 800, textDecoration: 'none', fontSize: '14px' }}>
+              {p.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {/* 1. 상단 타이틀 & 행동 버튼 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2 style={{ fontSize: '24px', fontWeight: '900', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {profile.name} 건강 분석 <Link href={`/profile/${profile.id}/edit`} style={{ color: '#ccc' }}><Settings size={18}/></Link>
+            {profile.name} 님의 기록 <Link href={`/profile/${profile.id}/edit`} style={{ color: '#ccc' }}><Settings size={18}/></Link>
           </h2>
-          <p style={{ color: '#666', fontSize: '14px', marginTop: '4px' }}>실시간으로 업데이트되는 데이터입니다.</p>
+          <p style={{ color: '#666', fontSize: '14px', marginTop: '4px' }}>직접 등록한 내용을 모아 보여 줍니다.</p>
         </div>
         <Link href={`/profile/${profile.id}/medications/new`} style={{ padding: '12px 20px', background: '#1D9E75', color: '#fff', borderRadius: '12px', textDecoration: 'none', fontWeight: '800', fontSize: '14px' }}>+ 정보 추가</Link>
       </div>
@@ -195,7 +216,7 @@ export default function DashboardHome() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '900', margin: 0 }}>기관별 관리 내역</h3>
-          <Link href={`/profile/${profile.id}/hospitals`} style={{ fontSize: '12px', color: '#1D9E75', textDecoration: 'none', fontWeight: '800' }}>전체 분석 보기</Link>
+          <Link href={`/profile/${profile.id}/hospitals`} style={{ fontSize: '12px', color: '#1D9E75', textDecoration: 'none', fontWeight: '800' }}>전체 보기</Link>
         </div>
         
         {hospitals.length === 0 ? (
@@ -221,8 +242,8 @@ export default function DashboardHome() {
                   <div style={{ padding: '0 18px 18px', borderTop: '1px solid #f1f5f9' }}>
                     <div style={{ padding: '16px 0', borderBottom: hMeds.length > 0 ? '1px solid #f8fafc' : 'none' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '12px', fontWeight: '800', color: '#64748b' }}>최근 진료</span>
-                        <span style={{ fontSize: '13px', fontWeight: '900' }}>{h.diagnosis || '정기검진'}</span>
+                        <span style={{ fontSize: '12px', fontWeight: '800', color: '#64748b' }}>진단명</span>
+                        <span style={{ fontSize: '13px', fontWeight: '900' }}>{h.main_diagnosis || '기록 없음'}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#64748b', fontWeight: '700' }}>
                         <span>기록한 진료비</span>
@@ -297,7 +318,7 @@ export default function DashboardHome() {
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: '16px', fontWeight: '900', color: '#1a1a1a', marginBottom: '4px' }}>{m.drug_name}</div>
                     <div style={{ fontSize: '13px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Activity size={12}/> {m.dosage} · <Hospital size={12}/> {m.hospital_name || '자가등록'}
+                      <Activity size={12}/> {m.dosage} · <Hospital size={12}/> {m.hospital_name}
                     </div>
                   </div>
                 </div>
@@ -311,7 +332,7 @@ export default function DashboardHome() {
                 boxShadow: `0 8px 16px ${selectedTime.color}40`, fontSize: '16px', cursor: 'pointer'
               }}
             >
-              복용 완료
+              닫기
             </button>
           </div>
         </div>

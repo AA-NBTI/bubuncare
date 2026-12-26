@@ -168,19 +168,11 @@ export default function HospitalSearchPage() {
                     <div style={{ textAlign: 'center', padding: '20px 0' }}><Loader size={24} color="#1D9E75" className="spin-animation" /></div>
                   ) : (
                     <>
-                      <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '20px', marginBottom: '24px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                          <span style={{ padding: '4px 10px', background: '#1D9E75', color: '#fff', borderRadius: '8px', fontSize: '11px', fontWeight: '900' }}>전문성 리포트</span>
-                          <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '700' }}>전문의 비중 {(h.specialistCount / h.doctorCount * 100).toFixed(0)}%</span>
-                        </div>
-                        <div style={{ fontSize: '15px', color: '#1a222d', fontWeight: '800', lineHeight: '1.6', marginBottom: '12px' }}>
-                           이 병원은 전체 의사 {h.doctorCount}명 중 전문의가 {h.specialistCount}명 포진한 전문 의료 시설입니다.
-                        </div>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          <div style={{ fontSize: '12px', color: '#475569', background: '#fff', border: '1px solid #cbd5e1', padding: '6px 12px', borderRadius: '8px', fontWeight: '700' }}>병원 규모: {h.type}</div>
-                          <div style={{ fontSize: '12px', color: '#475569', background: '#fff', border: '1px solid #cbd5e1', padding: '6px 12px', borderRadius: '8px', fontWeight: '700' }}>주소: {h.address}</div>
-                        </div>
-                      </div>
+                      {h.doctorCount > 0 && (
+                        <p style={{ fontSize: '14px', color: '#475569', fontWeight: '700', margin: '0 0 20px' }}>
+                          의사 {h.doctorCount}명{h.specialistCount > 0 ? `, 이 중 전문의 ${h.specialistCount}명` : ''} (건강보험심사평가원 자료)
+                        </p>
+                      )}
 
                       <HospitalDetail detail={details[h.id]} />
 
@@ -222,7 +214,7 @@ export default function HospitalSearchPage() {
         ) : (
           <div style={{ padding: '40px 20px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center' }}>
             <Hospital size={40} color="#cbd5e1" style={{ marginBottom: '16px' }} />
-            <p style={{ margin: 0, color: '#64748b', fontSize: '15px', fontWeight: '600' }}>근처의 전문의 병원을 찾아보세요.</p>
+            <p style={{ margin: 0, color: '#64748b', fontSize: '15px', fontWeight: '600' }}>병원 이름이나 「동 이름 + 진료과」로 찾아보세요.</p>
           </div>
         )}
       </div>

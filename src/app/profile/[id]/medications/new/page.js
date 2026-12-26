@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { today } from '@/lib/dates';
 import { ArrowLeft, Pill, PlusCircle, Camera, ScanLine, X, CheckCircle, Loader } from 'lucide-react';
 
 // 약봉투 OCR 텍스트 파싱 함수
@@ -128,7 +129,7 @@ export default function NewMedication() {
     dosage: searchParams.get('dosage') || '',
     symptom_tag: '',
     cost: '',
-    purchase_date: new Date().toISOString().split('T')[0]
+    purchase_date: today()
   });
 
   // 검색 관련 상태
@@ -166,8 +167,6 @@ export default function NewMedication() {
     setFormData(prev => ({
       ...prev,
       drug_name: drug.itemName,
-      caution_memo: drug.efcyQesitm?.substring(0, 100) || '',
-      dosage: drug.useMethodQesitm?.split('.')[0] || ''
     }));
     setShowResults(false);
     setSearchTerm(drug.itemName);
@@ -239,8 +238,6 @@ export default function NewMedication() {
     // 알림 표시
     if (!parsed.drug_name) {
       alert("약 이름을 찾지 못했습니다. 수동으로 입력하거나 검색해 주세요.");
-    } else {
-      console.log(`복약 정보 분석 완료: ${parsed.drug_name}`);
     }
   };
 
@@ -261,17 +258,12 @@ export default function NewMedication() {
 
     setLoading(true);
     
-    // 인식된 텍스트가 있다면 메모에 기록으로 남김
-    const finalMemo = ocrText 
-      ? `[OCR 인식 기록]: ${ocrText.substring(0, 100)}${ocrText.length > 100 ? '...' : ''}\n${formData.caution_memo}`
-      : formData.caution_memo;
-
     // 데이터 타입 정제
     const cleanCost = String(formData.cost).replace(/,/g, '');
     const submissionData = { 
       ...formData, 
-      caution_memo: finalMemo,
       profile_id: profileId,
+      purchase_date: formData.purchase_date || null,
       // 숫자로 변환 (빈 문자열이면 null)
       cost: cleanCost === '' ? null : parseInt(cleanCost, 10),
       // 빈 문자열인 hospital_id는 null로 처리
@@ -284,15 +276,12 @@ export default function NewMedication() {
     }
 
     try {
-      console.log('Submitting Data:', submissionData);
-      const { data, error } = await supabase.from('medications').insert([submissionData]).select();
+      const { error } = await supabase.from('medications').insert([submissionData]);
       
       if (error) {
         console.error('Supabase Insert Error Detail:', error);
         throw new Error(error.message || '데이터베이스 저장 실패');
       }
-      
-      console.log('Insert Success:', data);
       router.push(`/profile/${profileId}/medications`);
     } catch (err) {
       console.error('Save Error:', err);
@@ -355,7 +344,7 @@ export default function NewMedication() {
             <Camera size={40} color="#1D9E75" style={{ marginBottom: '12px' }} />
             <div style={{ fontSize: '16px', fontWeight: '800', color: '#1a222d', marginBottom: '6px' }}>약봉투 사진 선택하기</div>
             <div style={{ fontSize: '13px', color: '#888' }}>직접 촬영하거나 앨범에서 선택하세요</div>
-            <div style={{ fontSize: '12px', color: '#aaa', marginTop: '8px' }}>선명한 사진일수록 정확하게 인식됩니다</div>
+            <div style={{ fontSize: '12px', color: '#aaa', marginTop: '8px' }}>사진과 읽은 글자는 저장하지 않습니다. 아래 입력란에 들어간 내용만 저장됩니다</div>
           </div>
         )}
 
@@ -501,7 +490,7 @@ export default function NewMedication() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
             <div>
-              <label style={labelStyle}>구매일 *</label>
+              <label style={labelStyle}>구매일</label>
               <input type="date" style={inputStyle} value={formData.purchase_date} onChange={(e) => setFormData({ ...formData, purchase_date: e.target.value })} />
             </div>
             <div>
@@ -561,10 +550,6 @@ export default function NewMedication() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-            <div>
-              <label style={labelStyle}>용량</label>
-              <input type="text" placeholder="예: 500mg, 1정" style={inputStyle} value={formData.dosage} onChange={(e) => setFormData({ ...formData, dosage: e.target.value })} />
-            </div>
             <div>
               <label style={labelStyle}>금액 (원)</label>
               <input type="number" placeholder="지출 비용" style={inputStyle} value={formData.cost} onChange={(e) => setFormData({ ...formData, cost: e.target.value })} />

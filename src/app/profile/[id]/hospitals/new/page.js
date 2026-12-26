@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { today } from '@/lib/dates';
 import { ArrowLeft, Hospital, Wallet, Calendar } from 'lucide-react';
 
 export default function NewHospital() {
@@ -20,7 +21,7 @@ export default function NewHospital() {
     special_notes: '',
     color_hex: '#378ADD',
     visit_cost: '',
-    last_visit_date: new Date().toISOString().split('T')[0]
+    last_visit_date: today()
   });
 
   const colors = [
@@ -38,6 +39,7 @@ export default function NewHospital() {
     const submissionData = {
       ...formData,
       profile_id: profileId,
+      last_visit_date: formData.last_visit_date || null,
       // 숫자로 변환 (빈 문자열이면 null)
       visit_cost: formData.visit_cost === '' ? null : parseInt(formData.visit_cost, 10),
     };

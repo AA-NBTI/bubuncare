@@ -13,6 +13,7 @@ export default function MedicationList() {
   const [medications, setMedications] = useState([]);
   const [hospitals, setHospitals] = useState([]);
   const duplicates = findDuplicateMeds(medications);
+  const [failed, setFailed] = useState(false);
 
   // 검색 관련 상태
   const [searchTerm, setSearchTerm] = useState('');
@@ -22,10 +23,11 @@ export default function MedicationList() {
 
   const fetchData = async () => {
     setLoading(true);
-    const { data: meds } = await supabase.from('medications').select('*').eq('profile_id', profileId);
-    const { data: hosps } = await supabase.from('hospital_cards').select('*').eq('profile_id', profileId);
+    const { data: meds, error: medsError } = await supabase.from('medications').select('*, hospital_cards(hospital_name)').eq('profile_id', profileId);
+    const { data: hosps, error: hospsError } = await supabase.from('hospital_cards').select('*').eq('profile_id', profileId);
     
-    setMedications(meds || []);
+    setFailed(Boolean(medsError || hospsError));
+    setMedications((meds || []).map((m) => ({ ...m, hospital_name: m.hospital_cards?.hospital_name })));
     setHospitals(hosps || []);
     setLoading(false);
   };
@@ -60,9 +62,7 @@ export default function MedicationList() {
   const goToRegister = (drug) => {
     // 검색된 정보를 가지고 등록 페이지로 이동
     const query = new URLSearchParams({
-      name: drug.itemName,
-      dosage: drug.useMethodQesitm?.split('.')[0] || '',
-      caution: drug.efcyQesitm?.substring(0, 50) || ''
+      name: drug.itemName
     }).toString();
     router.push(`/profile/${profileId}/medications/new?${query}`);
   };
@@ -71,22 +71,25 @@ export default function MedicationList() {
     e.stopPropagation();
     if (!confirm(`'${name}' 정보를 삭제하시겠습니까?`)) return;
     const { error } = await supabase.from('medications').delete().eq('id', id);
-    if (!error) fetchData();
+    if (error) alert('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    else fetchData();
   };
 
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>복약 정보를 불러오는 중...</div>;
 
+  if (failed) return <p role="alert">복약 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
+
   // 병원별로 약물 그룹화
-  const groupedMeds = Array.from(new Set(medications.map(m => m.hospital_name || '자가등록'))).map(hName => ({
+  const groupedMeds = Array.from(new Set(medications.map(m => m.hospital_name || '병원 연결 없음'))).map(hName => ({
     hospitalName: hName,
-    meds: medications.filter(m => (m.hospital_name || '자가등록') === hName)
+    meds: medications.filter(m => (m.hospital_name || '병원 연결 없음') === hName)
   }));
 
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button onClick={() => router.push('/dashboard')} style={{ background: '#f1f5f9', border: 'none', cursor: 'pointer', padding: '10px', borderRadius: '12px', color: '#1D9E75' }}><ArrowLeft size={20} /></button>
+          <button onClick={() => router.push(`/dashboard?profile=${profileId}`)} style={{ background: '#f1f5f9', border: 'none', cursor: 'pointer', padding: '10px', borderRadius: '12px', color: '#1D9E75' }}><ArrowLeft size={20} /></button>
           <h1 style={{ fontSize: '20px', fontWeight: '900', margin: 0 }}>통합 복약 관리</h1>
         </div>
         <button onClick={() => router.push(`/profile/${profileId}/medications/new`)} style={{ background: '#1D9E75', color: '#fff', padding: '10px 18px', borderRadius: '12px', border: 'none', fontSize: '14px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={18}/> 등록</button>
@@ -173,7 +176,7 @@ export default function MedicationList() {
             <div key={i} style={{ background: '#fff', borderRadius: '24px', border: '1px solid #e2e8f0', padding: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', borderBottom: '1.5px solid #f1f5f9', paddingBottom: '12px' }}>
                 <Activity size={16} color="#1D9E75" />
-                <span style={{ fontSize: '13px', fontWeight: '900', color: '#1D9E75' }}>{group.hospitalName} 처방 내역</span>
+                <span style={{ fontSize: '13px', fontWeight: '900', color: '#1D9E75' }}>{group.hospitalName}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {group.meds.map(med => {

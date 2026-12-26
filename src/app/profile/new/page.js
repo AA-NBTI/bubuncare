@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { toBirthDate } from '@/lib/birthDate';
 import { useAuth } from '@/lib/AuthProvider';
 import { safeNextPath } from '@/lib/authHelpers';
+import Link from 'next/link';
 import { ArrowLeft, Save, Sparkles } from 'lucide-react';
 
 export default function NewProfile() {
@@ -20,6 +21,10 @@ export default function NewProfile() {
     birth_date: '',
     main_condition: '',
   });
+
+  const [sensitiveOk, setSensitiveOk] = useState(false);
+  const [parentOk, setParentOk] = useState(false);
+  const isSelf = formData.relationship === '본인';
 
   const fillDemoData = () => {
     setFormData({
@@ -43,7 +48,7 @@ export default function NewProfile() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.from('care_profiles').insert([{ ...formData, birth_date: birthDate, child_user_id: user.id }]);
+    const { error } = await supabase.from('care_profiles').insert([{ ...formData, birth_date: birthDate, child_user_id: user.id, consented_at: new Date().toISOString() }]);
     if (error) alert('오류: ' + error.message);
     else router.push(safeNextPath(searchParams.get('next')));
     setLoading(false);
@@ -88,6 +93,7 @@ export default function NewProfile() {
                 <option value="어머님">어머님</option>
                 <option value="아버님">아버님</option>
                 <option value="기타">기타</option>
+                <option value="본인">본인</option>
               </select>
             </div>
             <div>
@@ -109,6 +115,19 @@ export default function NewProfile() {
               onChange={(e) => setFormData({...formData, main_condition: e.target.value})}
             />
           </div>
+
+          {!isDemo && (
+            <div className="consent">
+              <label><input type="checkbox" required checked={sensitiveOk} onChange={(e) => setSensitiveOk(e.target.checked)} />(필수) 건강에 관한 민감정보 처리에 동의합니다.</label>
+              <p>목적: 약·병원 기록의 보관과 표시 · 항목: 주요 질환, 진단명, 약 정보와 증상 메모 · 기간: 삭제하거나 탈퇴할 때까지 · 동의하지 않으면 등록할 수 없습니다. <Link href="/privacy" target="_blank">개인정보처리방침</Link></p>
+              {!isSelf && (
+                <>
+                  <label><input type="checkbox" required checked={parentOk} onChange={(e) => setParentOk(e.target.checked)} />(필수) 아래 내용을 전해 드렸고, 등록하는 분이 동의하셨습니다.</label>
+                  <p>&quot;제가 부분케어에 {formData.name || '○○○'} 님의 이름, 생년월일, 질환, 드시는 약, 다녀온 병원을 기록하려고 합니다. 기록은 제가 볼 수 있고 템바보드 주식회사가 보관합니다. 지우고 싶으시면 언제든 051-208-8746으로 말씀해 주세요. 원하지 않으면 거절하셔도 됩니다.&quot;</p>
+                </>
+              )}
+            </div>
+          )}
 
           <button 
             type="submit" disabled={loading}

@@ -19,6 +19,8 @@ function LayoutContent({ children }) {
   const router = useRouter();
   const { user, ready } = useAuth();
   const userId = user?.id;
+  // 지금 보고 있는 분. 주소에 없으면 가장 최근에 등록한 분을 쓴다.
+  const viewedId = pathname.match(/^\/profile\/(?!new$)([^/]+)/)?.[1] || searchParams.get('profile');
 
   const isAuthPage = ['/login', '/signup', '/reset-password'].includes(pathname);
   const isDemoParam = searchParams.get('demo') === 'true';
@@ -59,13 +61,15 @@ function LayoutContent({ children }) {
             setActiveProfile(null);
             return;
           }
-          const { data } = await supabase.from('care_profiles').select('id, name').eq('child_user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+          let request = supabase.from('care_profiles').select('id, name').eq('child_user_id', userId);
+          if (viewedId) request = request.eq('id', viewedId);
+          const { data } = await request.order('created_at', { ascending: false }).limit(1).maybeSingle();
           setActiveProfile(data);
         };
         getProfiles();
       }
     }
-  }, [showSidebar, pathname, isDemoMode, userId]);
+  }, [showSidebar, pathname, isDemoMode, userId, viewedId]);
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
@@ -86,7 +90,7 @@ function LayoutContent({ children }) {
   };
 
   const menuItems = [
-    { name: '대시보드', icon: <LayoutDashboard size={20} />, href: isDemoMode ? '/demo' : '/dashboard', key: 'dashboard' },
+    { name: '대시보드', icon: <LayoutDashboard size={20} />, href: isDemoMode ? '/demo' : activeProfile ? `/dashboard?profile=${activeProfile.id}` : '/dashboard', key: 'dashboard' },
     { name: '병원관리', icon: <Hospital size={20} />, href: getMenuHref('hospitals'), key: 'hospitals' },
     { name: '복약관리', icon: <Pill size={20} />, href: getMenuHref('medications'), key: 'medications' },
     { name: '지출분석', icon: <BarChart3 size={20} />, href: getMenuHref('costs'), key: 'costs' },
@@ -134,7 +138,7 @@ function LayoutContent({ children }) {
               {menuItems.map((item) => {
                 const isActive = isDemoMode 
                   ? (currentTab === item.key || (item.key === 'dashboard' && currentTab === 'dashboard'))
-                  : pathname === item.href;
+                  : pathname === item.href.split('?')[0];
 
                 return (
                   <Link key={item.name} href={item.href} onClick={() => isMobile && setSidebarOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', borderRadius: '8px', marginBottom: '4px', textDecoration: 'none', color: isActive ? '#fff' : '#a2b1c3', background: isActive ? '#1D9E75' : 'transparent', fontSize: isMobile ? '15px' : '14px' }}>
@@ -147,6 +151,10 @@ function LayoutContent({ children }) {
               <Link href={isDemoMode ? "/profile/new?demo=true" : "/profile/new"} onClick={() => isMobile && setSidebarOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', borderRadius: '8px', textDecoration: 'none', color: '#a2b1c3' }}><UserPlus size={20} /><span>이용자등록</span></Link>
             </nav>
             <div style={{ padding: '20px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px', fontSize: '13px' }}>
+                {userId && <Link href="/account" onClick={() => isMobile && setSidebarOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#a2b1c3', textDecoration: 'none' }}><Settings size={18} /> 내 계정</Link>}
+                <div style={{ color: '#6b7a8d' }}><Link href="/terms" style={{ color: 'inherit' }}>이용약관</Link> · <Link href="/privacy" style={{ color: 'inherit' }}>개인정보처리방침</Link></div>
+              </div>
               {userId ? (
                 <button onClick={handleLogout} style={{ width: '100%', background: 'none', border: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: '12px', color: '#a2b1c3', cursor: 'pointer' }}><X size={18} /> 로그아웃</button>
               ) : (
@@ -192,7 +200,7 @@ function LayoutContent({ children }) {
 }
 
 export default function AppShell({ children }) {
-  const isLandingPage = usePathname() === '/';
+  const isLandingPage = ['/', '/terms', '/privacy'].includes(usePathname());
   // 첫 화면은 검색엔진이 내용을 읽을 수 있도록 서버에서 바로 그린다.
   return (
     <AuthProvider>

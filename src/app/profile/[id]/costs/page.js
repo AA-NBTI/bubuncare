@@ -47,7 +47,7 @@ export default function CostReport() {
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button aria-label="대시보드로 돌아가기" onClick={() => router.push('/dashboard')} style={{ background: '#f1f5f9', border: 'none', cursor: 'pointer', padding: '10px', borderRadius: '12px', color: '#1D9E75' }}><ArrowLeft size={20} /></button>
+        <button aria-label="대시보드로 돌아가기" onClick={() => router.push(`/dashboard?profile=${profileId}`)} style={{ background: '#f1f5f9', border: 'none', cursor: 'pointer', padding: '10px', borderRadius: '12px', color: '#1D9E75' }}><ArrowLeft size={20} /></button>
         <h1 style={{ fontSize: '20px', fontWeight: '900', margin: 0 }}>지출 기록</h1>
       </div>
 

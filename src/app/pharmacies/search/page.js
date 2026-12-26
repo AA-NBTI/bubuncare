@@ -95,7 +95,7 @@ export default function PharmacySearchPage() {
         ) : (
           <div style={{ padding: '40px 20px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center' }}>
             <Pill size={40} color="#cbd5e1" style={{ marginBottom: '16px' }} />
-            <p style={{ margin: 0, color: '#64748b', fontSize: '15px', fontWeight: '600' }}>심야 시간이나 정기 방문 약국을 찾아보세요.</p>
+            <p style={{ margin: 0, color: '#64748b', fontSize: '15px', fontWeight: '600' }}>약국 이름이나 동 이름으로 찾아보세요. 영업시간은 전화로 확인해 주세요.</p>
           </div>
         )}
       </div>

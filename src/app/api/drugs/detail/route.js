@@ -14,7 +14,7 @@ export async function GET(request) {
   try {
     // 1. 건강기능식품 상세 조회 (신고번호가 있는 경우)
     if (reportNo) {
-      const url = new URL('http://apis.data.go.kr/1471000/HtfsInfoService03/getHtfsItem01');
+      const url = new URL('https://apis.data.go.kr/1471000/HtfsInfoService03/getHtfsItem01');
       url.searchParams.append('serviceKey', API_KEY);
       url.searchParams.append('type', 'json');
       url.searchParams.append('STTEMNT_NO', reportNo);
@@ -40,7 +40,7 @@ export async function GET(request) {
     }
 
     // 2. 의약품 상세 조회 (이름으로 재검색)
-    const drugUrl = new URL('http://apis.data.go.kr/1471000/DrbEasyDrugInfoService/getDrbEasyDrugList');
+    const drugUrl = new URL('https://apis.data.go.kr/1471000/DrbEasyDrugInfoService/getDrbEasyDrugList');
     drugUrl.searchParams.append('serviceKey', API_KEY);
     drugUrl.searchParams.append('type', 'json');
     drugUrl.searchParams.append('itemName', itemName);
@@ -51,16 +51,18 @@ export async function GET(request) {
     let dItems = drugData.body?.items || [];
     if (!Array.isArray(dItems)) dItems = [dItems];
     
-    if (dItems.length > 0) {
+    // 이름이 정확히 같은 약만 보여 준다. 일부만 겹치는 다른 약의 설명을 보여 주지 않는다.
+    const match = dItems.find((item) => item?.itemName?.trim() === itemName?.trim());
+    if (match) {
       return NextResponse.json({
-        ...dItems[0],
+        ...match,
         isSupplement: false
       });
     }
 
     return NextResponse.json({ error: '정보를 찾을 수 없습니다.' }, { status: 404 });
   } catch (error) {
-    console.error('Detail API Error:', error);
+    console.error('Detail API Error:', error.message);
     return NextResponse.json({ error: '데이터를 가져오는 중 오류가 발생했습니다.' }, { status: 500 });
   }
 }

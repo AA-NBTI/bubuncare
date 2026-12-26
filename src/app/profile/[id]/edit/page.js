@@ -65,6 +65,21 @@ export default function EditProfile() {
     setLoading(false);
   };
 
+  // 병원과 약 기록까지 함께 지운다. 부모님이 동의를 거두었을 때도 여기서 지운다.
+  const handleDelete = async () => {
+    if (!confirm(`'${formData.name}' 님의 정보와 병원·약 기록을 모두 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    setLoading(true);
+    for (const [table, column] of [['medications', 'profile_id'], ['hospital_cards', 'profile_id'], ['care_profiles', 'id']]) {
+      const { error } = await supabase.from(table).delete().eq(column, profileId);
+      if (error) {
+        alert('삭제하지 못했습니다: ' + error.message);
+        setLoading(false);
+        return;
+      }
+    }
+    router.push('/dashboard');
+  };
+
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>데이터로딩중</div>;
 
   return (
@@ -129,6 +144,11 @@ export default function EditProfile() {
           >
             <Save size={20} /> 이용자수정완료
           </button>
+          {!isDemo && (
+            <button type="button" onClick={handleDelete} style={{ width: '100%', marginTop: '12px', padding: '14px', borderRadius: '14px', background: '#fff', color: '#cf1322', border: '1px solid #ffccc7', fontWeight: 700, cursor: 'pointer' }}>
+              이 분의 정보와 기록 모두 삭제
+            </button>
+          )}
         </form>
       </div>
     </div>

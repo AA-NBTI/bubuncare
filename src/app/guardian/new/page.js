@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthProvider';
 import { safeNextPath } from '@/lib/authHelpers';
+import Link from 'next/link';
 import { ShieldCheck, Save, ArrowLeft, UserCircle } from 'lucide-react';
 
 export default function NewGuardian() {
@@ -78,6 +79,11 @@ export default function NewGuardian() {
               <option value="사회복지사">사회복지사</option>
               <option value="기타">기타</option>
             </select>
+          </div>
+
+          <div className="consent">
+            <label><input type="checkbox" required />보호자 정보 수집·이용에 동의합니다.</label>
+            <p>항목: 이름, 연락처, 관계 · 기간: 삭제를 요청하거나 탈퇴할 때까지 · 이 등록은 선택이며 하지 않아도 서비스를 이용할 수 있습니다. <Link href="/privacy" target="_blank">개인정보처리방침</Link></p>
           </div>
 
           <button 

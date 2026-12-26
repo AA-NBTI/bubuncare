@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { daysUntil } from '@/lib/dates';
 import { ArrowLeft, Trash2, Hospital, Plus, ChevronDown, ChevronUp, Pill, Activity, Calendar, ReceiptText } from 'lucide-react';
 import Link from 'next/link';
 
@@ -12,14 +13,16 @@ export default function HospitalList() {
   const [hospitals, setHospitals] = useState([]);
   const [meds, setMeds] = useState([]);
   const [expandedHosp, setExpandedHosp] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
     // 1. 병원 정보 로드
-    const { data: hData } = await supabase.from('hospital_cards').select('*').eq('profile_id', profileId).order('next_appointment', { ascending: true });
+    const { data: hData, error: hError } = await supabase.from('hospital_cards').select('*').eq('profile_id', profileId).order('next_appointment', { ascending: true });
     // 2. 관련 약품 정보 로드 (그룹화용)
-    const { data: mData } = await supabase.from('medications').select('*').eq('profile_id', profileId);
+    const { data: mData, error: mError } = await supabase.from('medications').select('*').eq('profile_id', profileId);
     
+    setFailed(Boolean(hError || mError));
     setHospitals(hData || []);
     setMeds(mData || []);
     if (hData?.length > 0) setExpandedHosp(hData[0].id);
@@ -34,22 +37,25 @@ export default function HospitalList() {
     e.stopPropagation();
     if (!confirm(`'${name}' 정보를 삭제하시겠습니까?`)) return;
     const { error } = await supabase.from('hospital_cards').delete().eq('id', id);
-    if (!error) fetchData();
+    if (error) alert('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    else fetchData();
   };
 
   const getDDay = (dateStr) => {
     if (!dateStr) return null;
-    const diff = Math.ceil((new Date(dateStr) - new Date().setHours(0,0,0,0)) / (1000 * 60 * 60 * 24));
+    const diff = daysUntil(dateStr);
     return diff === 0 ? '오늘 예약' : diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
   };
 
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>부모님 병원 데이터 분석 중...</div>;
 
+  if (failed) return <p role="alert">병원 기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
+
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button onClick={() => router.push('/dashboard')} style={{ background: '#f1f5f9', border: 'none', cursor: 'pointer', padding: '10px', borderRadius: '12px', color: '#1D9E75' }}><ArrowLeft size={20} /></button>
+          <button onClick={() => router.push(`/dashboard?profile=${profileId}`)} style={{ background: '#f1f5f9', border: 'none', cursor: 'pointer', padding: '10px', borderRadius: '12px', color: '#1D9E75' }}><ArrowLeft size={20} /></button>
           <h1 style={{ fontSize: '20px', fontWeight: '900', margin: 0 }}>기관별 관리 내역</h1>
         </div>
         <button onClick={() => router.push(`/profile/${profileId}/hospitals/new`)} style={{ background: '#1D9E75', color: '#fff', padding: '10px 18px', borderRadius: '12px', border: 'none', fontSize: '14px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={18}/> 추가</button>
@@ -64,7 +70,7 @@ export default function HospitalList() {
           </div>
         ) : (
           hospitals.map(h => {
-            const hMeds = meds.filter(m => m.hospital_name === h.hospital_name);
+            const hMeds = meds.filter(m => m.hospital_id === h.id);
             const isExp = expandedHosp === h.id;
             const ddayLabel = getDDay(h.next_appointment);
 
@@ -77,7 +83,7 @@ export default function HospitalList() {
                     </div>
                     <div>
                       <div style={{ fontSize: '16px', fontWeight: '900', color: '#1a1a1a' }}>{h.hospital_name}</div>
-                      <div style={{ fontSize: '12px', color: '#888', fontWeight: 'bold' }}>{h.department || '일반진료'} · {h.doctor_name || '원장'}</div>
+                      <div style={{ fontSize: '12px', color: '#888', fontWeight: 'bold' }}>{[h.department, h.doctor_name].filter(Boolean).join(' · ')}</div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -92,10 +98,10 @@ export default function HospitalList() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '16px 0' }}>
                       <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '12px' }}>
                         <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><Activity size={12}/> 주요 진단</div>
-                        <div style={{ fontSize: '14px', fontWeight: '800' }}>{h.main_diagnosis || '일반검진'}</div>
+                        <div style={{ fontSize: '14px', fontWeight: '800' }}>{h.main_diagnosis || '기록 없음'}</div>
                       </div>
                       <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '12px' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><ReceiptText size={12}/> 본인실부담</div>
+                        <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><ReceiptText size={12}/> 기록한 진료비</div>
                         <div style={{ fontSize: '14px', fontWeight: '800', color: '#1D9E75' }}>{Number(h.visit_cost || 0).toLocaleString()}원</div>
                       </div>
                     </div>

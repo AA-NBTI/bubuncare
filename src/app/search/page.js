@@ -15,18 +15,25 @@ function SearchResultsContent() {
   const [searchTerm, setSearchTerm] = useState(query);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [visibleMeds, setVisibleMeds] = useState(10);
   const [visibleSupps, setVisibleSupps] = useState(10);
 
   const fetchResults = async (q) => {
     if (q.length < 2) return;
     setLoading(true);
+    setFailed(false);
+    setVisibleMeds(10);
+    setVisibleSupps(10);
     try {
       const res = await fetch(`/api/drugs/search?itemName=${encodeURIComponent(q)}`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
       setResults(data.items || []);
     } catch (err) {
       console.error('Search failed:', err);
+      setResults([]);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -85,6 +92,8 @@ function SearchResultsContent() {
             <Loader size={40} color="#1D9E75" style={{ animation: 'spin 1s linear infinite' }} />
             <p style={{ marginTop: '16px', color: '#64748b', fontWeight: '600' }}>데이터베이스 검색 중...</p>
           </div>
+        ) : failed ? (
+          <p role="alert" style={{ textAlign: 'center', padding: '60px 0', fontWeight: '700' }}>약 정보를 지금 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>
         ) : results.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
             {/* 1. 의약품 섹션 */}

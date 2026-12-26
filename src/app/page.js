@@ -301,6 +301,8 @@ export default function LandingPage() {
           {!isLoggedIn && <Link href="/login" style={{ fontSize: '15px', color: '#444', textDecoration: 'none', fontWeight: '700' }}>로그인</Link>}
           <Link href="/signup" style={{ fontSize: '15px', color: '#444', textDecoration: 'none', fontWeight: '700' }}>회원가입</Link>
           <Link href="/demo" style={{ fontSize: '15px', color: '#444', textDecoration: 'none', fontWeight: '700' }}>데모 버전</Link>
+          <Link href="/terms" style={{ fontSize: '15px', color: '#444', textDecoration: 'none', fontWeight: '700' }}>이용약관</Link>
+          <Link href="/privacy" style={{ fontSize: '15px', color: '#444', textDecoration: 'none', fontWeight: '700' }}>개인정보처리방침</Link>
         </div>
         <p style={{ fontSize: '14px', color: '#aaa', fontWeight: '500' }}>© 2026 부분케어. 자녀와 부모를 잇는 건강 파트너.</p>
       </footer>

@@ -131,6 +131,7 @@ export default function LoginPage() {
         <div style={{ marginTop: '40px', textAlign: 'center', fontSize: '14px', color: '#666' }}>
           아직 회원이 아니신가요? 
           <Link href={withNext('/signup', searchParams.get('next'))} style={{ marginLeft: '8px', color: '#1D9E75', fontWeight: 'bold', textDecoration: 'none' }}>지금 가입하기</Link>
+          <p style={{ fontSize: '12px' }}><Link href="/terms">이용약관</Link> · <Link href="/privacy">개인정보처리방침</Link></p>
         </div>
       </div>
     </div>
