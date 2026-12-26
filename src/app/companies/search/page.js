@@ -1,25 +1,30 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Search, Database, Building2, MapPin, Loader, FileCheck } from 'lucide-react';
+import { ArrowLeft, Search, Database, MapPin, Loader, FileCheck } from 'lucide-react';
 
 export default function CompanySearchPage() {
   const router = useRouter();
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSearch = async (e) => {
     e?.preventDefault();
     if (!keyword.trim()) return;
 
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`/api/companies/search?keyword=${encodeURIComponent(keyword)}`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
       setResults(data.items || []);
     } catch (error) {
       console.error('Search error:', error);
+      setResults([]);
+      setError('공공데이터 서버에서 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setLoading(false);
     }
@@ -60,6 +65,8 @@ export default function CompanySearchPage() {
             <Loader size={40} color="#f59e0b" style={{ animation: 'spin 1s linear infinite' }} />
             <p style={{ marginTop: '16px', color: '#64748b' }}>전국 제약업체 데이터 조회 중...</p>
           </div>
+        ) : error ? (
+          <div role="alert" style={{ textAlign: 'center', padding: '60px 20px', color: '#b91c1c' }}>{error}</div>
         ) : results.length > 0 ? (
           results.map((c, i) => (
             <div key={i} style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #eef2f6', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
@@ -70,10 +77,6 @@ export default function CompanySearchPage() {
               <h3 style={{ fontSize: '19px', fontWeight: '900', margin: '0 0 16px 0', color: '#1a222d' }}>{c.name}</h3>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '14px' }}>
-                  <Building2 size={16} />
-                  <span style={{ fontWeight: '700' }}>대표자: {c.ceo}</span>
-                </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', color: '#64748b', fontSize: '14px' }}>
                   <MapPin size={16} style={{ marginTop: '2px' }} />
                   <span>{c.address}</span>
@@ -92,7 +95,7 @@ export default function CompanySearchPage() {
         ) : (
           <div style={{ padding: '40px 20px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center' }}>
             <Database size={40} color="#cbd5e1" style={{ marginBottom: '16px' }} />
-            <p style={{ margin: 0, color: '#64748b', fontSize: '15px', fontWeight: '600' }}>전국 7,000여 제약사의 정식 허가 정보를 조회합니다.</p>
+            <p style={{ margin: 0, color: '#64748b', fontSize: '15px', fontWeight: '600' }}>전국 제약사의 정식 허가 정보를 조회합니다.</p>
           </div>
         )}
       </div>

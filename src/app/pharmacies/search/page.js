@@ -8,18 +8,23 @@ export default function PharmacySearchPage() {
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSearch = async (e) => {
     e?.preventDefault();
     if (!keyword.trim()) return;
 
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`/api/pharmacies/search?keyword=${encodeURIComponent(keyword)}`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
       setResults(data.items || []);
     } catch (error) {
       console.error('Search error:', error);
+      setResults([]);
+      setError('공공데이터 서버에서 정보를 불러오지 못했습니다. "역삼동 온누리"처럼 동 이름을 함께 입력해 다시 시도해 주세요.');
     } finally {
       setLoading(false);
     }
@@ -60,6 +65,8 @@ export default function PharmacySearchPage() {
             <Loader size={40} color="#3b82f6" style={{ animation: 'spin 1s linear infinite' }} />
             <p style={{ marginTop: '16px', color: '#64748b' }}>전국 약국 정보 조회 중...</p>
           </div>
+        ) : error ? (
+          <div role="alert" style={{ textAlign: 'center', padding: '60px 20px', color: '#b91c1c' }}>{error}</div>
         ) : results.length > 0 ? (
           results.map((p, i) => (
             <div key={i} style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: '1px solid #eef2f6', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>

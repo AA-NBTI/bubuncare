@@ -4,11 +4,50 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Search, Hospital, Phone, MapPin, Loader, ChevronRight, ChevronUp } from 'lucide-react';
 import Link from 'next/link';
 
+function HospitalDetail({ detail }) {
+  if (!detail) return null;
+  if (detail.error) {
+    return (
+      <div role="status" style={{ marginBottom: '24px', fontSize: '13px', color: '#64748b' }}>
+        진료시간과 진료과 정보를 지금 불러올 수 없습니다.
+      </div>
+    );
+  }
+
+  const { hours, lunch, closedSunday, closedHoliday, departments } = detail;
+  const notes = [['점심시간', lunch], ['일요일', closedSunday], ['공휴일', closedHoliday]].filter(([, value]) => value);
+  const heading = { fontSize: '14px', fontWeight: '900', color: '#1a222d', marginBottom: '12px' };
+  const row = { display: 'flex', gap: '16px', fontSize: '14px', color: '#475569', lineHeight: '1.8' };
+
+  return (
+    <>
+      {(hours.length > 0 || notes.length > 0) && (
+        <div style={{ marginBottom: '24px' }}>
+          <div style={heading}>🕘 진료시간</div>
+          {[...hours.map(({ day, time }) => [`${day}요일`, time]), ...notes].map(([label, value], i) => (
+            <div key={i} style={row}>
+              <span style={{ flex: '0 0 60px', fontWeight: '700' }}>{label}</span>
+              <span>{value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {departments.length > 0 && (
+        <div style={{ marginBottom: '24px' }}>
+          <div style={heading}>🩺 진료과</div>
+          <div style={{ fontSize: '14px', color: '#475569', lineHeight: '1.8' }}>{departments.join(', ')}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function HospitalSearchPage() {
   const router = useRouter();
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [expandedId, setExpandedId] = useState(null);
   const [details, setDetails] = useState({});
   const [detailLoading, setDetailLoading] = useState(false);
@@ -19,12 +58,16 @@ export default function HospitalSearchPage() {
 
     setLoading(true);
     setExpandedId(null);
+    setError('');
     try {
       const res = await fetch(`/api/hospitals/search?keyword=${encodeURIComponent(keyword)}`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
       setResults(data.items || []);
     } catch (error) {
       console.error('Search error:', error);
+      setResults([]);
+      setError('공공데이터 서버에서 정보를 불러오지 못했습니다. "하단동 내과"처럼 동 이름을 함께 입력해 다시 시도해 주세요.');
     } finally {
       setLoading(false);
     }
@@ -37,14 +80,15 @@ export default function HospitalSearchPage() {
     }
 
     setExpandedId(h.id);
-    if (!details[h.id]) {
+    if (!details[h.id] || details[h.id].error) {
       setDetailLoading(true);
       try {
-        const res = await fetch(`/api/hospitals/detail?ykiho=${h.id}`);
+        const res = await fetch(`/api/hospitals/detail?ykiho=${encodeURIComponent(h.id)}`);
         const data = await res.json();
         setDetails(prev => ({ ...prev, [h.id]: data }));
       } catch (err) {
         console.error('Detail fetch error:', err);
+        setDetails(prev => ({ ...prev, [h.id]: { error: true } }));
       } finally {
         setDetailLoading(false);
       }
@@ -86,6 +130,8 @@ export default function HospitalSearchPage() {
             <Loader size={40} color="#1D9E75" className="spin-animation" />
             <p style={{ marginTop: '16px', color: '#64748b' }}>데이터 조회 중...</p>
           </div>
+        ) : error ? (
+          <div role="alert" style={{ textAlign: 'center', padding: '60px 20px', color: '#b91c1c' }}>{error}</div>
         ) : results.length > 0 ? (
           results.map((h, i) => (
             <div key={i} onClick={() => toggleExpand(h)} style={{ background: '#fff', padding: '24px', borderRadius: '24px', border: expandedId === h.id ? '2px solid #1D9E75' : '1px solid #eef2f6', boxShadow: '0 4px 12px rgba(0,0,0,0.03)', cursor: 'pointer', transition: 'all 0.2s' }}>
@@ -135,6 +181,8 @@ export default function HospitalSearchPage() {
                           <div style={{ fontSize: '12px', color: '#475569', background: '#fff', border: '1px solid #cbd5e1', padding: '6px 12px', borderRadius: '8px', fontWeight: '700' }}>주소: {h.address}</div>
                         </div>
                       </div>
+
+                      <HospitalDetail detail={details[h.id]} />
 
                       <div style={{ marginBottom: '24px' }}>
                         <div style={{ fontSize: '14px', fontWeight: '900', color: '#1a222d', marginBottom: '12px' }}>📍 빠른 연결 및 정보</div>
