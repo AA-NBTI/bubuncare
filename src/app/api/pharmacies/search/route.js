@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchPublicDataDaily } from '@/lib/publicData';
+import { DAILY_CACHE_HEADERS, fetchPublicData } from '@/lib/publicData';
 
 const HIRA_PHARM_URL = 'https://apis.data.go.kr/B551182/pharmacyInfoService/getParmacyBasisList';
 
@@ -29,7 +29,7 @@ export async function GET(request) {
       params.yadmNm = keyword;
     }
 
-    const items = await fetchPublicDataDaily(HIRA_PHARM_URL, params);
+    const items = await fetchPublicData(HIRA_PHARM_URL, params);
 
     const normalizedItems = items.map(item => ({
       name: item.yadmNm,
@@ -40,7 +40,7 @@ export async function GET(request) {
       lng: item.XPos
     })).filter(item => item.name);
 
-    return NextResponse.json({ items: normalizedItems });
+    return NextResponse.json({ items: normalizedItems }, normalizedItems.length > 0 ? { headers: DAILY_CACHE_HEADERS } : undefined);
   } catch (error) {
     console.error('Pharmacy API Error:', error);
     return NextResponse.json({ error: '약국 정보를 불러오는 중 오류가 발생했습니다.' }, { status: 502 });
