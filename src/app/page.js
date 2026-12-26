@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowRight, Heart, Search, Loader, Pill, X, Hospital, Database } from 'lucide-react';
 import { useAuth } from '@/lib/AuthProvider';
+import { Scene } from './Characters';
 
 const NAV_LINKS = [
   { name: '서비스 소개', href: '#features' },
@@ -18,11 +19,12 @@ const FEATURES = [
   { title: '형제자매 답 비교', desc: '형제자매가 각자 답하면 서로 다르게 보는 점과 이번 달에 할 일을 한 장으로 정리해 드릴 예정입니다.', upcoming: true },
 ];
 
+// 4컷 만화. say는 말풍선에 들어가는 짧은 말이다.
 const STEPS = [
-  { title: '회원가입', desc: '이메일로 가입하고, 받은 메일의 링크를 눌러 인증을 마칩니다.' },
-  { title: '부모님 등록', desc: '부모님의 성함과 생년월일, 주요 질환을 등록합니다.' },
-  { title: '약과 병원 기록', desc: '드시는 약과 다녀온 병원을 등록합니다. 약은 검색해서 바로 등록할 수 있습니다.' },
-  { title: '대시보드에서 확인', desc: '시간대별로 드실 약과 병원 기록, 지출한 비용을 한 화면에서 확인합니다.' },
+  { title: '회원가입', say: '이메일로 가입하고 인증 링크를 눌러요', scene: 'signup' },
+  { title: '부모님께 여쭤보고 등록', say: '그래, 적어 두렴', scene: 'parent' },
+  { title: '약·병원 기록', say: '약은 검색하거나 약봉투 사진으로 등록해요', scene: 'record' },
+  { title: '대시보드에서 확인', say: '드실 약, 병원, 비용이 한눈에!', scene: 'check' },
 ];
 
 export default function LandingPage() {
@@ -277,16 +279,14 @@ export default function LandingPage() {
       </section>
 
       <section id="how-it-works" className="landing-section" style={{ padding: '80px 20px', background: '#F0F9F6' }}>
-        <div style={{ maxWidth: '760px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '920px', margin: '0 auto' }}>
           <h2 style={{ fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: '900', textAlign: 'center', margin: '0 0 40px' }}>이용 방법</h2>
-          <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <ol className="comic">
             {STEPS.map((step, i) => (
-              <li key={step.title} style={{ display: 'flex', gap: '20px', background: '#fff', padding: '24px', borderRadius: '20px', border: '1px solid #E1F5EE' }}>
-                <span aria-hidden="true" style={{ flexShrink: 0, width: '36px', height: '36px', borderRadius: '50%', background: '#1D9E75', color: '#fff', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
-                <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '4px 0 8px' }}>{step.title}</h3>
-                  <p style={{ color: '#666', lineHeight: '1.6', fontSize: '15px', margin: 0 }}>{step.desc}</p>
-                </div>
+              <li key={step.title}>
+                <h3><span aria-hidden="true">{i + 1}</span>{step.title}</h3>
+                <p className="speech speech-down">{step.say}</p>
+                <Scene name={step.scene} />
               </li>
             ))}
           </ol>

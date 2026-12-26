@@ -1,10 +1,11 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Pill, Hospital, Calendar, Bell, ChevronDown, ChevronUp, TrendingUp, Wallet, Activity, Clock, CheckCircle2, Heart, BarChart3, PieChart, ArrowLeft, MapPin, ReceiptText, ShieldAlert, AlertTriangle, Coins, Zap, ArrowDownCircle, Target, Sparkles, FileText, Database, ShieldCheck, Settings, UserPlus, X } from 'lucide-react';
+import { Pill, Hospital, Calendar, Bell, ChevronDown, ChevronUp, TrendingUp, Wallet, Activity, Clock, CheckCircle2, Heart, BarChart3, PieChart, ArrowLeft, MapPin, ReceiptText, ShieldAlert, AlertTriangle, Coins, Zap, ArrowDownCircle, Target, Sparkles, FileText, Database, ShieldCheck, Settings, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthProvider';
+import { EmptyGuide } from '../Characters';
 
 export default function DashboardHome() {
   const router = useRouter();
@@ -91,14 +92,9 @@ export default function DashboardHome() {
 
   if (!profile) return (
     <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ padding: '40px', background: '#fff', borderRadius: '32px', border: '1px solid #e1e8ef', textAlign: 'center' }}>
-        <div style={{ width: '80px', height: '80px', background: '#F0F9F6', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 32px' }}>
-          <UserPlus size={40} color="#1D9E75" />
-        </div>
-        <h2 style={{ fontSize: '24px', fontWeight: '800', marginBottom: '16px' }}>첫 이용자 등록</h2>
-        <p style={{ color: '#666', lineHeight: '1.6', maxWidth: '400px', margin: '0 auto 40px' }}>부모님을 등록하면 약과 병원, 지출 기록을 이곳에서 함께 볼 수 있습니다.</p>
-        <Link href="/profile/new" style={{ display: 'inline-flex', padding: '16px 48px', background: '#1D9E75', color: '#fff', borderRadius: '16px', fontWeight: '800', textDecoration: 'none', fontSize: '18px', marginBottom: '8px' }}>등록하기</Link>
-      </div>
+      <EmptyGuide title="부모님을 먼저 등록해 주세요" action={{ href: '/profile/new', label: '등록하기' }}>
+        약과 병원, 지출 기록이 이곳에 모여요.
+      </EmptyGuide>
 
       <div style={{ padding: '0 8px' }}>
         <h3 style={{ fontSize: '16px', fontWeight: '900', marginBottom: '16px', color: '#1a222d' }}>실시간 케어 정보 찾기</h3>
@@ -220,7 +216,9 @@ export default function DashboardHome() {
         </div>
         
         {hospitals.length === 0 ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center', background: '#fff', borderRadius: '20px', border: '1px dashed #ccc', color: '#999', fontSize: '14px' }}>첫 번째 병원 정보를 등록해 주세요.</div>
+          <EmptyGuide who="doctor" title="아직 적어 둔 병원이 없어요" action={{ href: `/profile/${profile.id}/hospitals/new`, label: '병원 등록하기' }}>
+            다녀오신 병원을 적어 두세요.
+          </EmptyGuide>
         ) : (
           hospitals.map(h => {
              // ID 기반으로 약물 필터링

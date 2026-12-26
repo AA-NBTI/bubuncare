@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { findDuplicateMeds } from '@/lib/duplicateMeds';
 import { ArrowLeft, Trash2, Pill, Plus, Hospital, AlertTriangle, CheckCircle2, Activity, Clock } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyGuide } from '../../../Characters';
 
 export default function MedicationList() {
   const router = useRouter();
@@ -166,11 +167,9 @@ export default function MedicationList() {
       {/* 2. 병원별 계층 구조 리스트 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {medications.length === 0 ? (
-          <div style={{ padding: '80px 24px', textAlign: 'center', background: '#fff', borderRadius: '24px', border: '1px dashed #cbd5e1' }}>
-            <Pill size={48} color="#94a3b8" style={{ marginBottom: '16px' }} />
-            <div style={{ fontSize: '17px', fontWeight: '800', color: '#1a222d', marginBottom: '8px' }}>복약 정보를 등록해 주세요</div>
-            <p style={{ fontSize: '14px', color: '#64748b', lineHeight: '1.6' }}>약 이름과 복용 시간을 등록하면<br/>이곳에서 한눈에 볼 수 있습니다.</p>
-          </div>
+          <EmptyGuide title="아직 등록한 약이 없어요" action={{ href: `/profile/${profileId}/medications/new`, label: '약 등록하기' }}>
+            약 이름을 검색하거나 약봉투 사진으로 등록해 보세요.
+          </EmptyGuide>
         ) : (
           groupedMeds.map((group, i) => (
             <div key={i} style={{ background: '#fff', borderRadius: '24px', border: '1px solid #e2e8f0', padding: '24px' }}>

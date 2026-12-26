@@ -110,3 +110,22 @@ body {
 .consent input { width: auto; margin-top: 3px; }
 .consent a { color: #1D9E75; }
 .consent p { margin: 0; padding-left: 24px; }
+
+/* 안내 캐릭터: 말풍선, 빈 화면, 이용 방법 4컷 */
+.speech { position: relative; box-sizing: border-box; background: #fff; border: 2.5px solid #2B2B2B; border-radius: 18px; color: #1a222d; line-height: 1.6; }
+.speech::before { content: ''; position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: #fff; border: 2.5px solid #2B2B2B; transform: rotate(45deg); }
+.speech-up::before { top: -8px; border-right: 0; border-bottom: 0; }
+.speech-down::before { bottom: -8px; border-left: 0; border-top: 0; }
+.empty-guide { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 32px 20px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 24px; text-align: center; }
+.empty-guide .speech { padding: 12px 20px; max-width: 100%; }
+.empty-guide h2 { margin: 0; font-size: 17px; }
+.empty-guide p { margin: 4px 0 0; font-size: 14px; color: #64748b; word-break: keep-all; }
+.empty-guide-action { padding: 12px 28px; border-radius: 12px; background: #1D9E75; color: #fff; font-weight: 800; text-decoration: none; }
+.comic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.comic li { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px 12px; background: #fff; border: 2.5px solid #2B2B2B; border-radius: 16px; }
+.comic h3 { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 2.8em; margin: 0; font-size: 15px; font-weight: 800; text-align: center; word-break: keep-all; }
+.comic h3 span { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: #1D9E75; color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.comic .speech { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 72px; margin: 0; padding: 10px; font-size: 14px; font-weight: 700; text-align: center; word-break: keep-all; }
+.comic svg { display: block; width: 100%; max-width: 220px; margin: 0 auto; }
+@media (max-width: 860px) { .comic { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .comic { grid-template-columns: minmax(0, 1fr); } }

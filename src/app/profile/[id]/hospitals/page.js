@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { daysUntil } from '@/lib/dates';
 import { ArrowLeft, Trash2, Hospital, Plus, ChevronDown, ChevronUp, Pill, Activity, Calendar, ReceiptText } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyGuide } from '../../../Characters';
 
 export default function HospitalList() {
   const router = useRouter();
@@ -63,11 +64,9 @@ export default function HospitalList() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {hospitals.length === 0 ? (
-          <div style={{ padding: '80px 24px', textAlign: 'center', background: '#fff', borderRadius: '24px', border: '1px dashed #cbd5e1' }}>
-            <Hospital size={48} color="#94a3b8" style={{ marginBottom: '16px' }} />
-            <div style={{ fontSize: '17px', fontWeight: '800', color: '#1a222d', marginBottom: '8px' }}>병원을 등록해 주세요</div>
-            <p style={{ fontSize: '14px', color: '#64748b', lineHeight: '1.6' }}>병원과 진료비를 등록하면<br/>이곳과 지출 기록에서 볼 수 있습니다.</p>
-          </div>
+          <EmptyGuide who="doctor" title="아직 적어 둔 병원이 없어요" action={{ href: `/profile/${profileId}/hospitals/new`, label: '병원 등록하기' }}>
+            병원 이름과 진료비를 적어 두면 여기에 모여요.
+          </EmptyGuide>
         ) : (
           hospitals.map(h => {
             const hMeds = meds.filter(m => m.hospital_id === h.id);

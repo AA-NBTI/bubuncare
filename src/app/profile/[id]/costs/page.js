@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft, Hospital, Pill, Wallet } from 'lucide-react';
+import { EmptyGuide } from '../../../Characters';
 
 const won = (amount) => `${amount.toLocaleString()}원`;
 const sum = (items) => items.reduce((acc, cur) => acc + cur.amount, 0);
@@ -57,14 +58,20 @@ export default function CostReport() {
         </div>
         <div style={{ fontSize: '32px', fontWeight: '900', marginBottom: '8px' }}>{won(sum(visits) + sum(meds))}</div>
         <p style={{ fontSize: '14px', lineHeight: '1.6', margin: 0 }}>
-          {visits.length + meds.length === 0
-            ? '아직 기록한 금액이 없습니다. 병원이나 약을 등록할 때 금액을 적으면 여기에 모입니다.'
-            : '병원과 약을 등록할 때 직접 적은 금액을 더한 값입니다.'}
+          병원과 약을 등록할 때 직접 적은 금액을 더한 값입니다.
         </p>
       </div>
 
-      <CostList title="진료비" icon={<Hospital size={18} color="#1D9E75" />} items={visits} empty="기록한 진료비가 없습니다." />
-      <CostList title="약값" icon={<Pill size={18} color="#378ADD" />} items={meds} empty="기록한 약값이 없습니다." />
+      {visits.length + meds.length === 0 ? (
+        <EmptyGuide title="아직 적은 금액이 없어요">
+          병원이나 약을 등록할 때 금액을 적으면 여기에 모여요.
+        </EmptyGuide>
+      ) : (
+        <>
+          <CostList title="진료비" icon={<Hospital size={18} color="#1D9E75" />} items={visits} empty="기록한 진료비가 없습니다." />
+          <CostList title="약값" icon={<Pill size={18} color="#378ADD" />} items={meds} empty="기록한 약값이 없습니다." />
+        </>
+      )}
     </div>
   );
 }

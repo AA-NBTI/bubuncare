@@ -138,7 +138,7 @@ function LayoutContent({ children }) {
               {menuItems.map((item) => {
                 const isActive = isDemoMode 
                   ? (currentTab === item.key || (item.key === 'dashboard' && currentTab === 'dashboard'))
-                  : pathname === item.href.split('?')[0];
+                  : (item.key === 'dashboard' || Boolean(activeProfile)) && pathname === item.href.split('?')[0];
 
                 return (
                   <Link key={item.name} href={item.href} onClick={() => isMobile && setSidebarOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', borderRadius: '8px', marginBottom: '4px', textDecoration: 'none', color: isActive ? '#fff' : '#a2b1c3', background: isActive ? '#1D9E75' : 'transparent', fontSize: isMobile ? '15px' : '14px' }}>
